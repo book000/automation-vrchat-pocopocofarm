@@ -10,7 +10,8 @@ public sealed record BobberParams(
     int RedMinSaturation = 100, int RedMinValue = 70, int RedHueMax = 8, int RedHueMin = 172,
     double WhiteSatLimit = 45.5, int WhiteMinValue = 140, int WhiteMaxValue = 255,
     double MinArea = 8, double MaxWidth = 28, double MaxHeight = 60, double MinHeight = 5, double MinAspect = 0.9,
-    double MinWhite = 15, double WhiteReachMin = 22, double WhiteReachPad = 10, double WhiteSidePad = 8, double WhiteTopPad = 3, double WhiteCenterTol = 6, double JoinGap = 3)
+    double MinWhite = 15, double WhiteReachMin = 22, double WhiteReachPad = 10, double WhiteSidePad = 8, double WhiteTopPad = 3, double WhiteCenterTol = 6, double JoinGap = 3,
+    double RedCrowdPad = 30, double RedCrowdMax = 1.0)
 {
     public static readonly BobberParams Default = new();
 
@@ -21,6 +22,7 @@ public sealed record BobberParams(
         RedMinValue = Math.Min(RedMinValue, 30),
         WhiteMinValue = Math.Min(WhiteMinValue, 75),
         WhiteMaxValue = 140, // 雪や空の明るい白を玉と取り違えない
+        RedCrowdMax = 0.05,
         MaxWidth = Math.Min(MaxWidth, 14), // 竿の縞(幅 19 前後)を棒と取り違えない。雪景色の実測で、水面と竿先のウキは幅 6〜11
     };
 

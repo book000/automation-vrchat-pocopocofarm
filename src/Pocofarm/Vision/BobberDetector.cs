@@ -92,6 +92,7 @@ public static class BobberDetector
                 if (any) { colSum += x - px0; cols++; }
             }
             if (wc < p.MinWhite * scale * scale || cols == 0) continue;
+            if (RedCrowd(fl, w, h, minX, minY, maxX, maxY, R(p.RedCrowdPad * scale)) > p.RedCrowdMax) continue;
             // 白玉の重心が赤い棒の真下付近にあること(髪飾りなど横にずれた白を除く)
             if (Math.Abs(colSum / (double)cols + px0 - (minX + cw / 2.0)) > Math.Max(p.WhiteCenterTol * scale, cw)) continue;
 
@@ -100,6 +101,17 @@ public static class BobberDetector
             found.Add(cand);
         }
         return found;
+    }
+
+    /// <summary>棒の周り(外接矩形を pad 広げた範囲)で、赤画素が占める割合。竿の縞のように赤が密な所と、周りに赤がほとんどない本物のウキを分ける。</summary>
+    static double RedCrowd(byte[] fl, int w, int h, int minX, int minY, int maxX, int maxY, int pad)
+    {
+        int xa = Math.Max(0, minX - pad), xb = Math.Min(w, maxX + pad + 1), ya = Math.Max(0, minY - pad), yb = Math.Min(h, maxY + pad + 1);
+        int red = 0;
+        for (int y = ya; y < yb; y++)
+            for (int x = xa; x < xb; x++)
+                if ((fl[y * w + x] & Red) != 0) red++;
+        return red / (double)((xb - xa) * (yb - ya));
     }
 
     /// <summary>画素ごとのフラグ(Red / White)を作る。毎フレーム確保すると LOH を食うので使い回す。</summary>
