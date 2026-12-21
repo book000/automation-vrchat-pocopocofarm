@@ -97,6 +97,8 @@ public sealed partial class FarmShots(Paths paths, Config cfg, IFishingControl d
     /// <summary>釣りを止め、カメラを開いて配信し、1 枚保存して元に戻す。失敗時は理由を返す。</summary>
     async Task<string?> ShootAsync(SpoutReceiver rx, bool wasPaused, bool calibrate = false)
     {
+        // 手動で開いたカメラの位置・ズームを保つ設定のときは、すでに配信中のカメラをそのまま使い、開閉も位置の指定もしない
+        bool attach = cfg.FarmKeepCamera && SpoutCamera.IsStreaming();
         if (!wasPaused && cfg.FarmShotPause)
         {
             // 釣果の取りこぼしを避けるため、釣れた直後(cooldown)の短い隙間でだけ止める。来なければ今回は見送る
@@ -111,13 +113,16 @@ public sealed partial class FarmShots(Paths paths, Config cfg, IFishingControl d
         var stopped = System.Diagnostics.Stopwatch.StartNew();
         Phase = "撮影"; Note = "";
         SpoutCamera.DebugDir = paths.Data;
-        if (await SpoutCamera.OpenAsync(cfg) is { } err) { Phase = ""; LastError = err; Log.Warn("ファーム写真: " + err); return err; }
+        if (!attach && await SpoutCamera.OpenAsync(cfg) is { } err) { Phase = ""; LastError = err; Log.Warn("ファーム写真: " + err); return err; }
         string? result = "フレームを取得できませんでした";
         try
         {
-            RestorePose();
-            Osc.SetStreaming(true, cfg.OscPort);
-            if (cfg.FarmHidePeople) Osc.SetCameraLayers(false, cfg.OscPort);
+            if (!attach)
+            {
+                RestorePose();
+                Osc.SetStreaming(true, cfg.OscPort);
+                if (cfg.FarmHidePeople) Osc.SetCameraLayers(false, cfg.OscPort);
+            }
             int waitSteps = (int)(cfg.FarmStreamWaitSeconds * 1000 / StreamPollMs);
             for (int i = 0; i < waitSteps && !SpoutCamera.IsStreaming(); i++)
             {
@@ -126,7 +131,7 @@ public sealed partial class FarmShots(Paths paths, Config cfg, IFishingControl d
             }
             if (await GrabShotAsync(rx, cfg.FarmGrabAttempts) is { } shot)
             {
-                if (calibrate || (cfg.FarmCalibrate && !calChecked))
+                if (!attach && (calibrate || (cfg.FarmCalibrate && !calChecked)))
                 {
                     calChecked = true;
                     var cp = FarmCalParams.From(cfg);
@@ -143,9 +148,12 @@ public sealed partial class FarmShots(Paths paths, Config cfg, IFishingControl d
         finally
         {
             Phase = ""; Note = "";
-            if (cfg.FarmHidePeople) Osc.SetCameraLayers(true, cfg.OscPort);
-            await SpoutCamera.CloseAsync(cfg);
-            if (SpoutCamera.IsStreaming()) { await SpoutCamera.CloseAsync(cfg); if (SpoutCamera.IsStreaming()) Log.Warn("ファーム写真: 配信を止められません(釣果が読めない状態のままです)"); }
+            if (!attach)
+            {
+                if (cfg.FarmHidePeople) Osc.SetCameraLayers(true, cfg.OscPort);
+                await SpoutCamera.CloseAsync(cfg);
+            }
+            if (!attach && SpoutCamera.IsStreaming()) { await SpoutCamera.CloseAsync(cfg); if (SpoutCamera.IsStreaming()) Log.Warn("ファーム写真: 配信を止められません(釣果が読めない状態のままです)"); }
         }
         Log.Info($"ファーム写真: 釣りを止めた時間 約{stopped.Elapsed.TotalSeconds:F1}秒");
         if (result is not null) Log.Warn("ファーム写真: " + result);

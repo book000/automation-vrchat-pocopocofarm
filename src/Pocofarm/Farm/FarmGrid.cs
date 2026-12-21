@@ -96,7 +96,9 @@ public static class FarmGrid
                 // 育った葉(緑)も暗く写るので、枠(茶色)だけを拾う
                 int j = (y * w + x) * 4;
                 bool leaf = ds.Data[j + 1] > ds.Data[j + 2] + 5 && ds.Data[j + 1] > ds.Data[j] + 20;
-                mask[y * w + x] = !leaf && lum[y * w + x] < s / ((long)(y1 - y0) * (x1 - x0)) - contrast;
+                // 雪景色の温室では床の汚れも暗いので、枠の茶色(赤が青よりはっきり強い)に限る
+                bool brown = ds.Data[j + 2] - ds.Data[j] >= 30;
+                mask[y * w + x] = !leaf && brown && lum[y * w + x] < s / ((long)(y1 - y0) * (x1 - x0)) - contrast;
             }
         }
 
@@ -136,7 +138,7 @@ public static class FarmGrid
             var cr = c.Corners();
             // 畑は上辺・下辺がほぼ水平(黒板など斜めのものは除く)
             bool level = Math.Abs(cr[0].Y - cr[1].Y) <= 0.12 * bh && Math.Abs(cr[3].Y - cr[2].Y) <= 0.12 * bh;
-            if (level && bw >= 0.10 * w && bw <= 0.20 * w && bh >= 0.078 * w && bh <= 0.25 * w && c.N >= 0.002 * w * w)
+            if (level && bw >= 0.10 * w && bw <= 0.25 * w && bh >= 0.078 * w && bh <= 0.28 * w && c.N >= 0.002 * w * w)
             {
                 found.Add(cr);
                 dims.Add((bw, bh));
@@ -238,7 +240,7 @@ public static class FarmGrid
                 if (r >= 150 && g >= r * 0.72 && b < r * 0.5 && g > b + 50) { green++; continue; }      // 黄色い株(実った・別種の苗)も植えてあるとみなす
                 double br = (double)b / Math.Max(1, r);
                 if (r >= 140 && br >= p.EmptyBr && br <= 0.75) light++;
-                else if (r is >= 60 and < 200 && br >= 0.35 && br < p.EmptyBr) dark++;
+                else if (r >= 60 && br >= 0.25 && br < p.EmptyBr) dark++;       // 日が当たって明るい土(r>=200)も濃い土として数える
                 else other++;
             }
         if (n == 0 || other > p.HiddenRatio * n) return ('?', 0);

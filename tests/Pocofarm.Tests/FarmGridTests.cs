@@ -17,6 +17,16 @@ public class FarmGridTests
     static FarmScan Scan(string name) => FarmGrid.Scan(Imaging.Load(Fixture(name)), 14, 0.54, 0.002);
 
     [Fact]
+    public void WinterGreenhouse_FindsAllEightPlots()
+    {
+        var s = Scan("greenhouse_winter.jpg");
+        Assert.Equal(8, s.Plots.Count);
+        Assert.All(s.Plots, p => Assert.DoesNotContain('?', p.Cells));
+        Assert.All(s.Plots, p => Assert.Equal(12, p.Cells.Length));
+        Assert.Equal(0, s.Unplanted);
+    }
+
+    [Fact]
     public void AvatarJoiningTwoPlots_StillFindsAllEight()
     {
         var s = Scan("avatar_between_plots.jpg");

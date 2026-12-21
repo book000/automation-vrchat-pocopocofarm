@@ -12,7 +12,7 @@ public static class IconFinder
     public readonly record struct Hit(double X, double Y, double Score, double Scale);
 
     // 見本は 1280x953 の画面で採寸。メニューは画面の高さに比例して大きくなるとは限らないので、幅広く試す
-    static readonly double[] Scales = [0.6, 0.7, 0.8, 0.9, 1.0, 1.15, 1.3, 1.5, 1.75, 2.0];
+    static readonly double[] Scales = [0.6, 0.7, 0.8, 0.9, 1.0, 1.15, 1.3, 1.5, 1.75, 2.0, 2.5, 3.0];
 
     const int Shrink = 2;                // 照合は半分の解像度で行う(速さのため)
 

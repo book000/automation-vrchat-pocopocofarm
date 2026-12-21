@@ -135,7 +135,7 @@ public static class SpoutCamera
         return null;
     }
 
-    static readonly (double X0, double Y0, double X1, double Y1) TabRegion = (0.2, 0.6, 0.8, 1.0), StreamRegion = (0.2, 0.25, 0.8, 0.7);
+    static readonly (double X0, double Y0, double X1, double Y1) TabRegion = (0.0, 0.0, 1.0, 1.0), StreamRegion = (0.0, 0.0, 1.0, 1.0);
 
     static bool LatestFrame(WgcCapture cap, ref Frame? frame, ref long seen)
     {

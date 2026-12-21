@@ -233,6 +233,7 @@ Periodic photos of the farm through the in-game camera, and their analysis. Requ
 | `farm_alert_toast` | boolean | `true` |  | Also show farm alerts as Windows toast notifications (the dashboard badge is always shown). |
 | `farm_shot_foreground_only` | boolean | `true` |  | Take farm photos only while VRChat is already in the foreground (while it is behind other windows the tool just waits and never takes focus or moves the cursor). |
 | `farm_shot_pause` | boolean | `true` |  | Pause fishing while a farm photo is taken. Set `false` to keep fishing with the camera open (only when opening the camera no longer hides the in-game UI). |
+| `farm_keep_camera` | boolean | `false` |  | Use a Stream camera that is already open (placed by hand) as-is: no open/close, no pose or zoom, no calibration. Falls back to the normal flow when nothing is streaming. |
 | `farm_shot_wait_seconds` | number | `60` |  | Maximum wait (seconds) for a break right after a catch before fishing is paused for a photo. |
 | `farm_shot_crop` | number[] | `[0.0, 0.0, 1.0, 1.0]` |  | Crop of the farm photo as [left, top, right, bottom] screen ratios ([0,0,1,1] is the whole frame). |
 | `farm_water_min_change` | integer | `40` |  | Farm change detection: minimum difference in a cell's dark-soil percentage for watering to count as changed (avoids counting jitter near the threshold). |
