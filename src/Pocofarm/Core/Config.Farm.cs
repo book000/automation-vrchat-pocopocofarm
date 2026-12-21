@@ -5,6 +5,7 @@ public sealed partial class Config
 {
     [Desc("ファーム定点写真の撮影間隔[秒]。0 で無効。撮影は VRChat の前面とクリックが要る")] public double FarmShotInterval { get; set; } = 600;
     [Desc("ファーム撮影を、VRChat がすでに前面にあるときだけ行う(背面の間は待つだけで、フォーカスもカーソルも奪わない)")] public bool FarmShotForegroundOnly { get; set; } = true;
+    [Desc("撮影のあいだ釣りを止める。false にすると釣りを続けたままカメラを開いて撮る(カメラを開いても画面の UI が消えない場合)")] public bool FarmShotPause { get; set; } = true;
     [Desc("撮影のために釣りを止める前に、釣れた直後(区切り)を待つ上限[秒]")] public double FarmShotWaitSeconds { get; set; } = 60;
     [Desc("ファーム写真の切り抜き範囲 [左, 上, 右, 下](画面比率。全体は [0,0,1,1])")] public double[] FarmShotCrop { get; set; } = [0.0, 0.0, 1.0, 1.0];
     [Desc("ファーム通知: 植えなし・水やり前のマスが何回の撮影で連続して残ったら知らせるか")] public int FarmAlertScans { get; set; } = 2;

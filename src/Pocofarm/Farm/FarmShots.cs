@@ -97,7 +97,7 @@ public sealed partial class FarmShots(Paths paths, Config cfg, IFishingControl d
     /// <summary>釣りを止め、カメラを開いて配信し、1 枚保存して元に戻す。失敗時は理由を返す。</summary>
     async Task<string?> ShootAsync(SpoutReceiver rx, bool wasPaused, bool calibrate = false)
     {
-        if (!wasPaused)
+        if (!wasPaused && cfg.FarmShotPause)
         {
             // 釣果の取りこぼしを避けるため、釣れた直後(cooldown)の短い隙間でだけ止める。来なければ今回は見送る
             for (int i = 0; dash.State() != "cooldown"; i++)

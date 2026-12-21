@@ -12,6 +12,7 @@ public static class Program
         return cmd switch
         {
             "capture-test" => Diagnostics.CaptureTest(args),
+            "camera-poc" => CameraPoc.Run(args),
             "ocr-image" => Diagnostics.OcrImage(args),
             "bench-ocr" => Diagnostics.BenchOcr(args),
             "doctor" => Diagnostics.Doctor(args),

@@ -160,3 +160,13 @@ the picture; it does not remove drawings made with pens, which belong to the wor
   plots, boards, and other players without interfering with the avatar.
 - The camera must be open for Spout to carry the picture; with it closed the stream shows the player's own view. The
   project pauses fishing around each shot so a cast click cannot land while the camera is open.
+
+### Camera findings (2026-12-22, snowy world)
+
+Measured with `pocofarm camera-poc` (opens the camera, streams, moves it to the pose in `data/poc/pose.txt`, saves the Spout frame to `data/poc/shot_N.png`; write `close` to send `Mode 0` while streaming).
+
+- Opening the camera no longer hides the in-game UI: the coin counter, level and toasts stay on the desktop and in the Spout frame, and fishing keeps working while the camera is open (34 of 37 casts caught during one farm shot taken with `farm_shot_pause=false`).
+- The Spout frame is 3840x2160. Right after opening, the camera shows the view from the player's position (here: the pond seen from the path).
+- A large snow-covered roof now stands in the middle of the clearing. Poses below about y = 15 look into it, so the old farm pose (`0, 10, -0.6, 88, 0, 0, 56.6`) shows only snow and no plot is found. From `0, 30, 0, 88, 0, 0, 56.6` the eight plots are visible at the right edge of the frame; the old calibration limit of 8 from the saved pose does not reach it, so the farm pose needs to be re-measured.
+- After `Mode 0` the stream stays up (`IsStreaming` stays true) and the frame stays on the last pose; further `/usercamera/Pose` messages are ignored until the camera is opened again.
+
