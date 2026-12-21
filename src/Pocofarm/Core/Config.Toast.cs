@@ -27,7 +27,7 @@ public sealed partial class Config
     [Desc("再探索した位置が現在の領域とこの画素数以内なら、ずれではないとして補正しない")] public double HudRecalibrateMinPx { get; set; } = 3.0;
     [Desc("HUD の値が変わらなくても記録する間隔[秒]")] public double HudWriteInterval { get; set; } = 60;
 
-    [Desc("魚の名前の一覧")] public List<string> KnownFish { get; set; } = ["ドジョウ", "フナ", "コイ", "ナマズ", "ニジマス", "金色のコイ", "イトウ", "サケ", "エビ", "タイ", "ブリ", "ヒラメ", "マグロ"];
+    [Desc("魚の名前の一覧")] public List<string> KnownFish { get; set; } = ["ドジョウ", "フナ", "コイ", "ナマズ", "ニジマス", "金色のコイ", "イトウ", "サケ", "エビ", "タイ", "ブリ", "ヒラメ", "マグロ", "カツオ", "クエ", "タコ", "カニ"];
     [Desc("魚ごとの売値コイン")]
     public Dictionary<string, int> FishCoins { get; set; } = new()
     {
@@ -43,6 +43,10 @@ public sealed partial class Config
         ["ブリ"] = 4500,
         ["ヒラメ"] = 4000,
         ["タイ"] = 5000,
-        ["マグロ"] = 8000,
+        ["マグロ"] = 6000,
+        ["カツオ"] = 12000,
+        ["クエ"] = 15000,
+        ["タコ"] = 250,
+        ["カニ"] = 300,
     };
 }

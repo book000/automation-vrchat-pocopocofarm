@@ -36,6 +36,18 @@ public class CoreTests
         Assert.Equal(expected, Toast.FishByExp(raw, exp, new Config().KnownFish));
     }
 
+    [Theory]
+    [InlineData("フナが釣れた!+6経験値(竿X3・持っている1匹)", "フナ", 6)]
+    [InlineData("ナマズが釣れた!+18経験値(竿x3・持っている2匹)", "ナマズ", 18)]
+    [InlineData("コイが釣れた!+10経験値(竿x2.4・持っている2匹)", "コイ", 10)]
+    [InlineData("ニジマスが釣れた!+26経験値(竿x3.2・持っている2匹)", "ニジマス", 26)]
+    public void Classify_KeepsExpForRodMultiplier(string text, string fish, int exp)
+    {
+        var t = Toast.Classify(text, new Config().KnownFish)!;
+        Assert.Equal(fish, t.Fish);
+        Assert.Equal(exp, t.Exp);
+    }
+
     [Fact]
     public void InferMissingFish_ResolvesGarbledNameByExpBeforeInventoryJump()
     {
@@ -56,6 +68,9 @@ public class CoreTests
     [InlineData("ドジョウ", 55, "ドジョウ", 5)]
     [InlineData("コイ", 72, "金色のコイ", 72)]
     [InlineData("フナ", 5, "フナ", 5)]
+    [InlineData("フナ", 6, "フナ", 6)]
+    [InlineData("コイ", 2, "コイ", 12)]
+    [InlineData("イトウ", 80, "イトウ", 180)]
     public void Classify_ReconcilesFishAndExp(string fish, int readExp, string wantFish, int wantExp)
     {
         var t = Toast.Classify($"{fish}が釣れた!+{readExp}経験値(持っている3匹)", new Config().KnownFish)!;

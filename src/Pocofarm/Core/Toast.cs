@@ -42,8 +42,10 @@ public sealed record Toast(string Kind, string Text, string Fish = "", int? Exp 
         var exp = ExpRe.Match(t);
         var cnt = CountRe.Match(t);
         int? expValue = exp.Success ? ParseInt(exp.Groups[1].Value) : null;
-        if (fish.Length > 0 && knownFish is { Count: > 0 } && !knownFish.Contains(fish) && expValue is { } ev) fish = FishByExp(fish, ev, knownFish);
-        if (fish.Length > 0 && knownFish is { Count: > 0 } && expValue is { } rv) (fish, expValue) = Reconcile(fish, rv, knownFish);
+        var rm = RodMultRe.Match(t);
+        double? mult = rm.Success ? double.Parse(rm.Groups[1].Value, System.Globalization.CultureInfo.InvariantCulture) : null;
+        if (fish.Length > 0 && knownFish is { Count: > 0 } && !knownFish.Contains(fish) && expValue is { } ev) fish = FishByExp(fish, ev, knownFish, mult);
+        if (fish.Length > 0 && knownFish is { Count: > 0 } && expValue is { } rv) (fish, expValue) = Reconcile(fish, rv, knownFish, mult);
         return new(Caught, t, fish, expValue, cnt.Success ? ParseInt(cnt.Groups[1].Value) : null, t.Contains("釣れ") && exp.Success);
     }
 
@@ -61,31 +63,40 @@ public sealed record Toast(string Kind, string Text, string Fish = "", int? Exp 
     /// <summary>全角数字も読める整数変換。</summary>
     public static int ParseInt(string s) => int.Parse(new string(s.Select(c => (char)('0' + (int)char.GetNumericValue(c))).ToArray()));
 
-    // 魚ごとの獲得経験値(実測)。名前の文字が読み違えられたとき(コイ→ロイ)に、経験値から魚を補うために使う
-    static readonly Dictionary<string, int> FishExp = new() { ["フナ"] = 2, ["ドジョウ"] = 2, ["コイ"] = 4, ["ナマズ"] = 6, ["ニジマス"] = 8, ["金色のコイ"] = 30 };
-
-    // 竿 Lv5(経験値 2.4 倍)での実測値。ニジマスとエビ、フナとドジョウは同じ値なので、名前の近さで決める
-    static readonly Dictionary<string, int> FishExpRod5 = new()
+    // 竿の倍率 1 での魚ごとの獲得経験値(実測)。実際の値は倍率を掛けて四捨五入する(竿 Lv5=2.4 倍、Lv7=3 倍、Lv8=3.2 倍)
+    // Lv8 の魚(カツオ・クエ・タコ・カニ)の経験値は未計測なので載せていない
+    static readonly Dictionary<string, int> FishExp = new()
     {
-        ["フナ"] = 5,
-        ["ドジョウ"] = 5,
-        ["コイ"] = 10,
-        ["ナマズ"] = 14,
-        ["ニジマス"] = 19,
-        ["エビ"] = 19,
-        ["サケ"] = 24,
-        ["金色のコイ"] = 72,
-        ["イトウ"] = 144,
-        ["ヒラメ"] = 432,
-        ["ブリ"] = 480,
-        ["タイ"] = 528,
-        ["マグロ"] = 600,
+        ["フナ"] = 2,
+        ["ドジョウ"] = 2,
+        ["コイ"] = 4,
+        ["ナマズ"] = 6,
+        ["ニジマス"] = 8,
+        ["エビ"] = 8,
+        ["サケ"] = 10,
+        ["金色のコイ"] = 30,
+        ["イトウ"] = 60,
+        ["ヒラメ"] = 180,
+        ["ブリ"] = 200,
+        ["タイ"] = 220,
+        ["マグロ"] = 250,
     };
 
+    /// <summary>倍率が読めないときに候補にする、手持ちの竿の経験値倍率(Lv5 / Lv7 / Lv8)。竿 Lv6 の倍率は未計測。</summary>
+    static readonly double[] RodMultipliers = [2.4, 3.0, 3.2];
+
+    static readonly Regex RodMultRe = new("竿[x×X](\\d+(?:\\.\\d+)?)");
+
+    static int ExpAt(string fish, double mult) => (int)Math.Round(FishExp[fish] * mult, MidpointRounding.AwayFromZero);
+
+    /// <summary>この魚の、倍率ごとの経験値。mult が分かっていればその 1 つ、分からなければ <see cref="RodMultipliers"/> すべて。</summary>
+    static IEnumerable<int> ExpCandidates(string fish, double? mult) =>
+        !FishExp.ContainsKey(fish) ? [] : (mult is { } m ? [m] : RodMultipliers).Select(x => ExpAt(fish, x)).Distinct();
+
     /// <summary>知らない魚名のとき、同じ経験値の既知の魚が 1 種類ならその魚、複数なら名前が最も近い魚(0.3 以上)に寄せる。決められなければ読んだままにする。</summary>
-    public static string FishByExp(string name, int exp, IReadOnlyList<string> known)
+    public static string FishByExp(string name, int exp, IReadOnlyList<string> known, double? mult = null)
     {
-        var cands = known.Where(k => FishExpRod5.TryGetValue(k, out var e) && e == exp).ToList();
+        var cands = known.Where(k => ExpCandidates(k, mult).Contains(exp)).ToList();
         if (cands.Count == 0) cands = known.Where(k => FishExp.TryGetValue(k, out var e) && e == exp).ToList();
         if (cands.Count == 1) return cands[0];
         var best = cands.Select(k => (k, r: SeqRatio(name, k))).Where(x => x.r >= 0.3).OrderByDescending(x => x.r).FirstOrDefault();
@@ -93,12 +104,16 @@ public sealed record Toast(string Kind, string Text, string Fish = "", int? Exp 
     }
 
     /// <summary>魚名と経験値が食い違うとき、桁の読み落とし・読み過ぎ(19→9, 5→55)は表の値に直し、名前が別の魚の末尾(コイ→金色のコイ)で経験値がその魚と一致するならその魚にする。</summary>
-    static (string Fish, int Exp) Reconcile(string fish, int exp, IReadOnlyList<string> known)
+    static (string Fish, int Exp) Reconcile(string fish, int exp, IReadOnlyList<string> known, double? mult = null)
     {
-        if (!FishExpRod5.TryGetValue(fish, out var want) || exp == want) return (fish, exp);
-        var other = known.FirstOrDefault(k => k != fish && k.EndsWith(fish, StringComparison.Ordinal) && FishExpRod5.TryGetValue(k, out var e) && e == exp);
+        var wants = ExpCandidates(fish, mult).ToList();
+        if (wants.Count == 0 || wants.Contains(exp)) return (fish, exp);
+        var other = known.FirstOrDefault(k => k != fish && k.EndsWith(fish, StringComparison.Ordinal) && ExpCandidates(k, mult).Contains(exp));
         if (other is not null) return (other, exp);
-        return OneEdit(exp.ToString(System.Globalization.CultureInfo.InvariantCulture), want.ToString(System.Globalization.CultureInfo.InvariantCulture)) ? (fish, want) : (fish, exp);
+        var inv = System.Globalization.CultureInfo.InvariantCulture;
+        foreach (var want in wants)
+            if (OneEdit(exp.ToString(inv), want.ToString(inv))) return (fish, want);
+        return (fish, exp);
     }
 
     /// <summary>2 つの数字列が 1 文字の欠け・余りだけで一致するか。</summary>

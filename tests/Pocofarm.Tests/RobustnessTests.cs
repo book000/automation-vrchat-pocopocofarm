@@ -29,7 +29,7 @@ public class RobustnessTests : IDisposable
         Assert.Contains("サケ", cfg.KnownFish);
         Assert.Contains("エビ", cfg.KnownFish);
         Assert.Equal(99, cfg.FishCoins["フナ"]);      // 利用者が書いた売値は残す
-        Assert.Equal(8000, cfg.FishCoins["マグロ"]);
+        Assert.Equal(6000, cfg.FishCoins["マグロ"]);
     }
 
     [Fact]
