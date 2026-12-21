@@ -33,9 +33,22 @@ public static class BobberDetector
     /// <summary>条件に合うウキ候補をすべて返す(他人のウキなど、本物でないものを先に把握するため)。</summary>
     public static List<Bobber> Candidates(Frame img, (int X0, int Y0, int X1, int Y1)? region = null, (int X, int Y)? near = null, int radius = 160,
         IReadOnlyList<(int X0, int Y0, int X1, int Y1)>? exclude = null, double scale = 1.0, int maxWidth = int.MaxValue, BobberParams? p = null)
+        => CandidatesPass(img, region, near, radius, exclude, scale, maxWidth, p ?? BobberParams.Default);
+
+    /// <summary>
+    /// 通常のしきい値で見つからないときだけ、暗い場面(雪景色など)用の緩いしきい値で探し直す。
+    /// 緩い方は竿の縞などを拾いやすいので、探索の途中ではなく、通常の探索をすべて終えた後にだけ使う。
+    /// </summary>
+    public static T? OrDim<T>(Func<BobberParams, T?> search, BobberParams? p = null) where T : class
+    {
+        p ??= BobberParams.Default;
+        return search(p) ?? search(p.Dim());
+    }
+
+    static List<Bobber> CandidatesPass(Frame img, (int X0, int Y0, int X1, int Y1)? region, (int X, int Y)? near, int radius,
+        IReadOnlyList<(int X0, int Y0, int X1, int Y1)>? exclude, double scale, int maxWidth, BobberParams p)
     {
         var found = new List<Bobber>();
-        p ??= BobberParams.Default;
         var (x0, y0, x1, y1) = region ?? (0, 0, img.Width, img.Height);
         x0 = Math.Max(0, x0); y0 = Math.Max(0, y0); x1 = Math.Min(img.Width, x1); y1 = Math.Min(img.Height, y1);
         radius = R(radius * scale);
@@ -105,7 +118,7 @@ public static class BobberDetector
                 byte b = d[src], g = d[src + 1], r = d[src + 2];
                 // 彩度・明度で早期に弾く(HSV への変換は赤の候補だけ)
                 int mx = Math.Max(r, Math.Max(g, b)), mn = Math.Min(r, Math.Min(g, b));
-                if (mx >= p.WhiteMinValue && (mx - mn) * 255.0 < p.WhiteSatLimit * mx) { fl[dst] = White; continue; }
+                if (mx >= p.WhiteMinValue && mx <= p.WhiteMaxValue && (mx - mn) * 255.0 < p.WhiteSatLimit * mx) { fl[dst] = White; continue; }
                 if (mx < p.RedMinValue || mx == 0 || (mx - mn) * 255 < p.RedMinSaturation * mx - 127) continue;
                 var (hh, s, v) = Frame.Hsv(b, g, r);
                 if (s >= p.RedMinSaturation && v >= p.RedMinValue && (hh <= p.RedHueMax || hh >= p.RedHueMin)) fl[dst] = Red;

@@ -42,7 +42,9 @@ public sealed partial class Fisher
         return ys.Count(y => y - med >= 5 * scale) >= 3;
     }
 
-    Bobber? DetectBobber(Frame f)
+    Bobber? DetectBobber(Frame f) => BobberDetector.OrDim(bp => DetectBobber(f, bp), BobberParams.From(cfg));
+
+    Bobber? DetectBobber(Frame f, BobberParams bp)
     {
         var r = rois.Bobber;
         var region = ((int)(r[0] * f.Width), (int)(r[1] * f.Height), (int)(r[2] * f.Width), (int)(r[3] * f.Height));
@@ -52,7 +54,6 @@ public sealed partial class Fisher
         // 水面のウキ(細い)を先に探す。竿先の大きいウキや他人の大きな物体が白玉の多さで勝って、本物を隠すのを防ぐ
         // 幅では絞らない: 視点や距離によって水面のウキも竿先のウキと同じ幅に写る。他人のウキ・アバターは投げる前の位置(decoys)で除く
         int narrow = int.MaxValue;
-        var bp = BobberParams.From(cfg);
         // 投げた直後は、竿先から飛んでいく自分のウキを追う。画面の別の場所に現れる他人のウキ・アバターの小物には乗り換えない
         Bobber? b = null;
         if (state is FishState.CastWait && castFrom is { } cf0 && Now - tState < cfg.CastLostSeconds)

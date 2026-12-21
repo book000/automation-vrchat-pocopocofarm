@@ -8,15 +8,25 @@ namespace Pocofarm.Vision;
 /// </summary>
 public sealed record BobberParams(
     int RedMinSaturation = 100, int RedMinValue = 70, int RedHueMax = 8, int RedHueMin = 172,
-    double WhiteSatLimit = 45.5, int WhiteMinValue = 140,
+    double WhiteSatLimit = 45.5, int WhiteMinValue = 140, int WhiteMaxValue = 255,
     double MinArea = 8, double MaxWidth = 28, double MaxHeight = 60, double MinHeight = 5, double MinAspect = 0.9,
     double MinWhite = 15, double WhiteReachMin = 22, double WhiteReachPad = 10, double WhiteSidePad = 8, double WhiteTopPad = 3, double WhiteCenterTol = 6, double JoinGap = 3)
 {
     public static readonly BobberParams Default = new();
 
+    /// <summary>暗い場面(雪景色の池など)用。ウキの白玉が灰色(明るさ 70〜100)、赤い棒が暗い栗色になるので、明るさと彩度の下限だけ下げる。</summary>
+    public BobberParams Dim() => this with
+    {
+        RedMinSaturation = Math.Min(RedMinSaturation, 60),
+        RedMinValue = Math.Min(RedMinValue, 30),
+        WhiteMinValue = Math.Min(WhiteMinValue, 75),
+        WhiteMaxValue = 140, // 雪や空の明るい白を玉と取り違えない
+        MaxWidth = Math.Min(MaxWidth, 14), // 竿の縞(幅 19 前後)を棒と取り違えない。雪景色の実測で、水面と竿先のウキは幅 6〜11
+    };
+
     public static BobberParams From(Config c) => new(
         c.BobberRedMinSaturation, c.BobberRedMinValue, c.BobberRedHueMax, c.BobberRedHueMin,
-        c.BobberWhiteSatLimit, c.BobberWhiteMinValue,
+        c.BobberWhiteSatLimit, c.BobberWhiteMinValue, 255,
         c.BobberMinArea, c.BobberMaxWidth, c.BobberMaxHeight, c.BobberMinHeight, c.BobberMinAspect,
         c.BobberMinWhite, c.BobberWhiteReachMin, c.BobberWhiteReachPad, c.BobberWhiteSidePad, c.BobberWhiteTopPad, c.BobberWhiteCenterTol);
 }

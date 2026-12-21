@@ -113,7 +113,7 @@ public static class SelfCheck
             var scale = f.Height / (double)BobberDetector.RefHeight;
             var br = rois.Bobber;
             var ex = rois.Exclude.Select(e => ((int)(e[0] * f.Width), (int)(e[1] * f.Height), (int)(e[2] * f.Width), (int)(e[3] * f.Height))).ToList();
-            var bob = BobberDetector.Detect(f, region: ((int)(br[0] * f.Width), (int)(br[1] * f.Height), (int)(br[2] * f.Width), (int)(br[3] * f.Height)), exclude: ex, scale: scale);
+            var bob = BobberDetector.OrDim(p => BobberDetector.Detect(f, region: ((int)(br[0] * f.Width), (int)(br[1] * f.Height), (int)(br[2] * f.Width), (int)(br[3] * f.Height)), exclude: ex, scale: scale, p: p));
             if (bob is not null) Ok("bobber", $"ウキを検出: {bob}"); else Info("bobber", "ウキは見つかりません(釣り竿を投げて水面に浮いている状態で再実行すると確認できます)");
             if (cfg.DashboardHost == "127.0.0.1" || Firewall.HasRule(Environment.ProcessPath!, cfg.DashboardPort)) Ok("dashboard_lan", "ダッシュボードの LAN 公開設定");
             else Ng("dashboard_lan", $"LAN から {cfg.DashboardPort} 番を開く許可規則がありません → `pocofarm.exe setup` を実行してください");

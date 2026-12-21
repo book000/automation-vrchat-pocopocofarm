@@ -16,4 +16,17 @@ public class BobberFarTests
         Assert.NotNull(b);
         Assert.InRange(b!.H, 18, 24);
     }
+
+    /// <summary>雪景色の池ではウキの白玉が灰色(明るさ 70〜100)、赤い棒が暗い栗色になり、通常のしきい値では 1 つも見つからない。</summary>
+    [Fact]
+    public void 暗い雪景色のウキも見つける()
+    {
+        var d = new DirectoryInfo(AppContext.BaseDirectory);
+        while (d is not null && !Directory.Exists(Path.Combine(d.FullName, "tests", "fixtures"))) d = d.Parent;
+        var f = Imaging.Load(Path.Combine(d!.FullName, "tests", "fixtures", "menu", "bobber_winter_dim.png"));
+        var b = BobberDetector.OrDim(p => BobberDetector.Detect(f, p: p));
+        Assert.NotNull(b);
+        Assert.InRange(b!.X, 363, 383);
+        Assert.InRange(b.Y, 298, 330);
+    }
 }
