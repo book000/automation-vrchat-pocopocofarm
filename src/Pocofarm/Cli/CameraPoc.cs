@@ -20,12 +20,13 @@ public static class CameraPoc
         File.Delete(stop);
         var poseFile = Path.Combine(dir, "pose.txt");
         int seconds = int.TryParse(CliArgs.Get(args, "--seconds"), out var s) ? s : 600;
-        return RunAsync(cfg, dir, poseFile, stop, seconds).GetAwaiter().GetResult();
+        return RunAsync(cfg, dir, poseFile, stop, seconds, args.Contains("--attach")).GetAwaiter().GetResult();
     }
 
-    static async Task<int> RunAsync(Config cfg, string dir, string poseFile, string stop, int seconds)
+    static async Task<int> RunAsync(Config cfg, string dir, string poseFile, string stop, int seconds, bool attach)
     {
-        if (await SpoutCamera.OpenAsync(cfg) is { } err) { Console.WriteLine("カメラを開けません: " + err); return 1; }
+        // --attach: 手動で開いたカメラをそのまま使う(メニュー操作の自動化が効かないとき用)
+        if (!attach && await SpoutCamera.OpenAsync(cfg) is { } err) { Console.WriteLine("カメラを開けません: " + err); return 1; }
         using var rx = new SpoutReceiver();
         try
         {
