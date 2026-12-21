@@ -51,6 +51,8 @@ dotnet test -c Release
 dotnet publish src/Pocofarm -c Release -r win-x64 --self-contained -o artifacts/publish
 ```
 
+Note that a plain `dotnet build -c Release` writes to `src/Pocofarm/bin/Release/<tfm>/` (the executable there is current), while `src/Pocofarm/bin/Release/<tfm>/win-x64/` is refreshed only by a `-r win-x64` build or publish and may hold an old build.
+
 The published `artifacts/publish/pocofarm.exe` is a single self-contained executable (CI prints its size in the job summary). The ONNX Runtime native libraries are extracted next to it on first start. The OCR models and the dashboard page are embedded.
 
 Run it from a scratch directory so that runtime files do not land in the repository:

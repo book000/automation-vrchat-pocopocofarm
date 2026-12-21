@@ -59,8 +59,8 @@ All results are text toasts in a box on the left of the screen. The tool reads t
 
 | Meaning | Toast text (Japanese) | Gloss |
 |---|---|---|
-| Caught | `<Fish>が釣れた！+<exp>経験値(竿×2.4・持っている<N>匹)` | "<Fish> caught! +exp experience (rod x2.4, you have N)" |
-| First catch of a species | `<Fish>がはじめて釣れた！+<exp>経験値(竿×2.4・かばんの『魚』で見られるよ)` | Same, plus "you can see it in your bag's Fish page"; no inventory count is shown |
+| Caught | `<Fish>が釣れた！+<exp>経験値(竿×<M>・持っている<N>匹)` | "<Fish> caught! +exp experience (rod xM, you have N)"; M is the rod multiplier (2.4 at rod level 5, 3 at level 7, 3.2 at level 8) |
+| First catch of a species | `<Fish>がはじめて釣れた！+<exp>経験値(竿×<M>・かばんの『魚』で見られるよ)` | Same, plus "you can see it in your bag's Fish page"; no inventory count is shown |
 | Reeled too early | `まだかかっていません ウキがびくびく沈んでから引こう` | "Not hooked yet; reel after the bobber wiggles and sinks" |
 | Fish got away | `逃げられた.. ウキが沈んだら、すぐに引こう` | "It got away.. reel immediately when the bobber sinks" |
 | Aim notice | `池の水に向けて投げよう` and `池から1~5mくらいの所で、竿の先を水へ向けて` | "Throw toward the pond water" / "Within 1 to 5 m of the pond, point the rod tip at the water" |
@@ -74,7 +74,7 @@ Notes that matter for automation:
 1. **The aim notice is the only signal that a cast failed because of where you look.** It is shown when the view is not on the pond or the rod tip is not pointed at water. In the recorded run the view drifted off the pond once, after a farm photo, and produced 26 consecutive aim failures in 5 minutes before it was fixed by hand (see [Farm analysis](analysis-farm.md#effect-of-farm-photos-on-fishing)).
 2. **Toasts stack and overlap.** A catch toast can be partly covered by the aim notice, a level-up or an achievement toast, so OCR text sometimes contains two sentences. Classify by priority: level up, achievement, aim, early, escaped, caught (the order the tool uses).
 3. **The "early" and "escaped" texts contain each other's hint.** "Not hooked yet ..." and "It got away .. when the bobber sinks ..." both mention the sinking bobber, so match on the leading phrase (`かかっていません` or `逃げられた`), never on the shared hint text.
-4. **Only the catch toast carries the fish and the exp.** There is no separate hook toast. Experience in the toast is already multiplied by the rod ("竿×2.4").
+4. **Only the catch toast carries the fish and the exp.** There is no separate hook toast. Experience in the toast is already multiplied by the rod ("竿×2.4" at level 5, "竿×3" at level 7). The tool reads the multiplier from the toast to correct misread names and digits.
 5. A sign or name tag containing "Lv50" is read as unclassified noise thousands of times (3,731 `toast_unclassified` events, 74 % containing `v50`, 3,654 of them in the 22:00 hour). One reading is "Unlocks at Lv 50: HUD and volume settings are at the stand next to the mirror" (OCR of a sign, garbled). Ignore them.
 6. Farm and shop notices ("seed", "coin", "shipping box", "delivery", name plates) also appear in the toast region when you stand near them. The tool files them under `toast_other` with categories `farm` (209), `nameplate` (20) and `delivery` (15).
 
@@ -93,7 +93,7 @@ Level progression observed: Lv 45 (30.9 %) at 16:56 to Lv 49 (78.8 %) at 02:12. 
 
 ## Fish
 
-Experience per catch (as shown in the toast, rod multiplier already applied): **5, 10, 14, 19, 24, 72, 144** for the common species and **432 to 600** for four saltwater species. All of them are consistent with a base value times 2.4 rounded (for example 2 x 2.4 = 4.8 -> 5, 8 x 2.4 = 19.2 -> 19, 180 x 2.4 = 432).
+Experience per catch (as shown in the toast, rod multiplier already applied): **5, 10, 14, 19, 24, 72, 144** for the common species and **432 to 600** for four saltwater species. All of them are consistent with a base value times 2.4 rounded (for example 2 x 2.4 = 4.8 -> 5, 8 x 2.4 = 19.2 -> 19, 180 x 2.4 = 432). The table below is for a level 5 rod. With a level 7 rod (x3) the same species give 6, 6, 12, 18, 24, 24, 30, 90, 180 (crucian carp and loach 6, carp 12, catfish 18, rainbow trout and shrimp 24, salmon 30, golden carp 90, huchen 180), confirmed by 56 catches on 2026-12-22; the base values are 2, 2, 4, 6, 8, 8, 10, 30, 60 and, for the saltwater species, 180 to 250.
 
 | Species (Japanese) | Exp per catch | Share of 2,248 catches | Sell price used by the tool (config assumption) |
 |---|---|---|---|
@@ -136,7 +136,8 @@ Findings about OSC (implemented in `src/Pocofarm/Farm/Osc.cs` and `SpoutCamera.c
 - `/usercamera/Streaming` requires a boolean OSC argument; an integer is ignored.
 - Spout shows the farm only while the camera is open. Closing the camera while still streaming returns the shared texture to your own view.
 - The tool's framing search changes only `x`, `z` and zoom. The camera height is not limited to 10: poses at `y` = 30 and 60 gave higher views of the world (see [World map](world-map.md)).
-- Reported (not exercised by this repository): `/input/LookHorizontal` has no effect in desktop mode, while `/input/LookVertical` works. The tool therefore never turns the view over OSC; the view must already face the pond.
+- Tried by hand on 2026-12-22 (the tool itself never turns the view over OSC): in desktop mode `/input/LookVertical` works (a negative value pitches the view down, positive up; about 2,000 px of screen movement per second at 0.5), while `/input/LookHorizontal` and `/input/ComfortRight` have no effect. The pitch can be corrected over OSC, but the heading cannot, so the view must already face the pond.
+- The cast always lands on the same spot of the pond (far side, behind the rock edge), wherever the crosshair points inside the water. Pitching the view only moves where that spot appears on the screen.
 
 ### Capture
 

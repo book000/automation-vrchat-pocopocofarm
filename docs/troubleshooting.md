@@ -51,6 +51,8 @@ Early pulls caused by the bobber merely disappearing are logged as `lost_dip` ev
 - Make sure the bobber is not behind a UI element. `bobber_roi` defines the search area and `exclude_rois` removes fixed HUD areas.
 - The screen height must be at least about 700 px; below that the bobber is too small (`doctor` reports this).
 - Unusual graphics settings or shaders can change the bobber's colors. The thresholds `bobber_red_*` and `bobber_white_*` can be adjusted in the settings.
+- Dark scenes (the snowy pond of December 2026) make the white ball grey (brightness about 70 to 100) and the red stick dark maroon, so the normal thresholds find nothing. The detector then searches again with looser thresholds (a dim pass: lower red saturation and brightness, white brightness 75 to 140, stick width at most 14 px). `capture-test` and `doctor` use the same search. If the bobber is still missed, open the live image or an evidence image and compare the bobber's colors with `bobber_red_min_value` and `bobber_white_min_value`.
+- If every cast fails with `ウキ未検出` while the bobber is clearly visible, check that the executable you run is the one you built: `dotnet build` writes `src/Pocofarm/bin/Release/<tfm>/pocofarm.exe`, while the `win-x64` subfolder is only refreshed by a `-r win-x64` build or publish and can hold an old build.
 
 ## Results are wrong or unknown
 

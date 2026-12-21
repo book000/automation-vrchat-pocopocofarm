@@ -195,8 +195,8 @@ Reading the result notifications, the level display, and the experience bar.
 | `hud_miss_before_locate` | integer | `3` |  | Number of consecutive failed level reads before the HUD position is searched for again. |
 | `hud_recalibrate_min_px` | number | `3.0` |  | If the re-detected position is within this many pixels of the current region, it is not treated as drift and no correction is applied. |
 | `hud_write_interval` | number | `60` |  | Interval (seconds) at which the HUD values are recorded even if they did not change. |
-| `known_fish` | string[] | built-in list of the 13 fish names |  | List of fish names used to normalize OCR results. |
-| `fish_coins` | object | built-in table |  | Sale value in coins per fish name. |
+| `known_fish` | string[] | built-in list of the 17 fish names |  | List of fish names used to normalize OCR results. Missing built-in names are added to an older list automatically. |
+| `fish_coins` | object | built-in table |  | Sale value in coins per fish name. Missing built-in fish are added to an older table, but values you wrote are kept: when a price changes in the game (tuna 8,000 -> 6,000), edit it here. |
 
 ## Window, capture, dashboard and updates
 

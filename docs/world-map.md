@@ -87,9 +87,14 @@ turn golden when harvested and sells for more.
 
 ## The pond and the fishing board
 
-The pond is where all fishing happens. A signboard titled "つり" stands next to it. It sells the rod (levels 1 to 5; level 5
-is the maximum and adds the saltwater fish, faster bites and 2.4 times experience) and lists the fish the pond can
-give. Caught fish are sold at a shipping box. A rod bought at the board is taken from the rod rack on its right.
+The pond is where all fishing happens. A signboard titled "つり" stands next to it. It sells the rod (levels 1 to 8; see
+the multipliers below) and lists the fish the pond can give on two pages. Caught fish are sold at a shipping box. A rod
+bought at the board is taken from the rod rack on its right.
+
+Rod facts seen on the board in December 2026 (the recorded account holds a level 7 rod): level 5 adds the saltwater
+fish, faster bites and 2.4 times experience; level 7 gives 3 times experience; level 8 is unlocked at player level 80
+for 30,000,000 coins, gives 3.2 times experience, faster bites, and adds four more species. The multiplier is printed in
+every catch toast ("竿×3"). The level 6 multiplier has not been recorded.
 
 | Fish | Rod level needed | Sell price (coins) |
 | --- | --- | --- |
@@ -105,7 +110,14 @@ give. Caught fish are sold at a shipping box. A rod bought at the board is taken
 | Flounder (ヒラメ) | 5 | 4,000 |
 | Yellowtail (ブリ) | 5 | 4,500 |
 | Sea bream (タイ) | 5 | 5,000 |
-| Tuna (マグロ) | 5 | 8,000 |
+| Tuna (マグロ) | 5 | 6,000 |
+| Bonito (カツオ) | 8 | 12,000 |
+| Grouper (クエ) | 8 | 15,000 |
+| Octopus (タコ) | 8 | 250 |
+| Crab (カニ) | 8 | 300 |
+
+The tuna price was 8,000 in earlier recordings and is 6,000 on the board now. The four level 8 species have not been
+caught by this tool yet, so their experience values are unknown.
 
 The instruction toast says "cast from 1-5 m away, point the rod tip at the
 water" ("池から 1~5 m くらいの所で、竿の先を水へ向けて"). Casting while the view is not facing the water produces the

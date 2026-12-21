@@ -29,7 +29,7 @@ What does not need effort: the aim of the cast (the view is fixed when you start
 | Running at raw 4K | Poor results in two windows (13.0 %, 14.0 %) and a third with half-size frames (25.0 %) |
 | Opening the camera by OSC alone | `/usercamera/Mode` cannot open it; opening needs `Esc`, the Camera tab and the "Stream Camera" button by real input |
 | Integer OSC argument for `/usercamera/Streaming` | Ignored; it must be a boolean |
-| Turning the view by OSC (reported by the maintainer) | `/input/LookHorizontal` has no effect in desktop mode; `/input/LookVertical` works. Not exercised by this repository |
+| Turning the view by OSC | `/input/LookHorizontal` and `/input/ComfortRight` have no effect in desktop mode; `/input/LookVertical` works (checked by hand on 2026-12-22, not used by this repository) |
 | Streaming while fishing | The HUD and toasts disappear |
 | Treating every unclassified toast as a problem | 3,731 events, 74 % from one stationary `Lv50` text; filter them |
 
