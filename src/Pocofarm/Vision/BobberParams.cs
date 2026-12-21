@@ -14,7 +14,7 @@ public sealed record BobberParams(
 {
     public static readonly BobberParams Default = new();
 
-    /// <summary>暗い場面(雪景色の池など)用。ウキの白玉が灰色(明るさ 70〜100)、赤い棒が暗い栗色になるので、明るさと彩度の下限だけ下げる。</summary>
+    /// <summary>暗い場面(雪景色の池など)用。ウキの白玉が灰色(明るさ 70〜100)、赤い棒が暗い栗色になるので、赤と白の下限を下げ、代わりに白の上限と棒の幅を絞る。</summary>
     public BobberParams Dim() => this with
     {
         RedMinSaturation = Math.Min(RedMinSaturation, 60),

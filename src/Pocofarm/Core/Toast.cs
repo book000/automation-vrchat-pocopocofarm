@@ -43,7 +43,7 @@ public sealed record Toast(string Kind, string Text, string Fish = "", int? Exp 
         var cnt = CountRe.Match(t);
         int? expValue = exp.Success ? ParseInt(exp.Groups[1].Value) : null;
         var rm = RodMultRe.Match(t);
-        double? mult = rm.Success ? double.Parse(rm.Groups[1].Value, System.Globalization.CultureInfo.InvariantCulture) : null;
+        double? mult = rm.Success && double.TryParse(rm.Groups[1].Value, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var rodMult) ? rodMult : null;
         if (fish.Length > 0 && knownFish is { Count: > 0 } && !knownFish.Contains(fish) && expValue is { } ev) fish = FishByExp(fish, ev, knownFish, mult);
         if (fish.Length > 0 && knownFish is { Count: > 0 } && expValue is { } rv) (fish, expValue) = Reconcile(fish, rv, knownFish, mult);
         return new(Caught, t, fish, expValue, cnt.Success ? ParseInt(cnt.Groups[1].Value) : null, t.Contains("釣れ") && exp.Success);
@@ -85,7 +85,7 @@ public sealed record Toast(string Kind, string Text, string Fish = "", int? Exp 
     /// <summary>倍率が読めないときに候補にする、手持ちの竿の経験値倍率(Lv5 / Lv7 / Lv8)。竿 Lv6 の倍率は未計測。</summary>
     static readonly double[] RodMultipliers = [2.4, 3.0, 3.2];
 
-    static readonly Regex RodMultRe = new("竿[x×X](\\d+(?:\\.\\d+)?)");
+    static readonly Regex RodMultRe = new("竿[x×X]([0-9]+(?:\\.[0-9]+)?)");
 
     static int ExpAt(string fish, double mult) => (int)Math.Round(FishExp[fish] * mult, MidpointRounding.AwayFromZero);
 
