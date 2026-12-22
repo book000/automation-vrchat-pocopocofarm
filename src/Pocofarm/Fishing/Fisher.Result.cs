@@ -116,6 +116,7 @@ public sealed partial class Fisher
         castVerified = true; unverifiedWait = cfg.UnverifiedWait;
         if (outcome == "early" && !a.Probe && a.PosBefore is { } ep) NoteEarlyPosition(ep, now);
         if (outcome == "caught" && !a.Probe && a.PosBefore is { } lp) { landings.Add((lp.X / (double)f.Width, lp.Y / (double)f.Height)); if (landings.Count > 15) landings.RemoveAt(0); SaveLandings(); }
+        if (!a.Probe) aim.NoteOutcome(outcome == "caught");
         if (outcome == "caught" && !a.Probe && castFailures == 0) aim.NoteCatch(f, now);      // 視点が合っていた証拠の画面を、補正の基準にする
         tuner.OnOutcome(outcome);
         if (outcome == "caught") NoteProgress();

@@ -51,9 +51,21 @@ public sealed class AimRecovery
         }
     }
 
-    /// <summary>連続失敗なしで釣れたときの画面を基準にする。ファイルへは 60 秒に 1 回だけ書く(再起動後も使えるように)。</summary>
+    const int HealthWindow = 10;      // 基準を更新してよいか見る直近の試行数
+    const int HealthMinCaught = 9;      // そのうち釣れた数の下限(視点が悪いまま釣れた 1 回で、悪い視点を基準にしない)
+    readonly Queue<bool> recent = new();
+
+    /// <summary>試行の結果(釣れたか)を覚える。基準を更新してよいほど安定しているかの判断に使う。</summary>
+    public void NoteOutcome(bool caught)
+    {
+        recent.Enqueue(caught);
+        if (recent.Count > HealthWindow) recent.Dequeue();
+    }
+
+    /// <summary>連続失敗なしで、直近もほぼ釣れているときの画面を基準にする。ファイルへは 60 秒に 1 回だけ書く(再起動後も使えるように)。</summary>
     public void NoteCatch(Frame f, double now)
     {
+        if (recent.Count < HealthWindow || recent.Count(x => x) < HealthMinCaught) return;
         reference = ViewAligner.ToGrey(f);
         if (now - savedAt < 60) return;
         savedAt = now;

@@ -115,6 +115,22 @@ public class AimTests : IDisposable
         }
     }
 
+    /// <summary>直近がほぼ釣れている状態にしてから、釣れた画面を基準にする。</summary>
+    static void HealthyCatch(AimRecovery rec, Frame f, double now)
+    {
+        for (int i = 0; i < 10; i++) rec.NoteOutcome(true);
+        rec.NoteCatch(f, now);
+    }
+
+    [Fact]
+    public void ReferenceIsNotUpdatedWhileRecentCatchesAreFew()
+    {
+        var rec = NewRecovery();
+        for (int i = 0; i < 10; i++) rec.NoteOutcome(i % 2 == 0);      // 5/10 しか釣れていない
+        rec.NoteCatch(View(WorldA, 500, 300), 1000);
+        Assert.False(rec.HasReference);
+    }
+
     AimRecovery NewRecovery(Config? cfg = null)
     {
         var paths = new Paths(dir);
@@ -129,7 +145,7 @@ public class AimTests : IDisposable
     {
         var rec = NewRecovery();
         double ox0 = 500, oy0 = 300;
-        rec.NoteCatch(View(WorldA, ox0, oy0), 1000);
+        HealthyCatch(rec, View(WorldA, ox0, oy0), 1000);
         // 内容が右へ 150 画素・下へ 50 画素ずれた状態(視点が左・上へ回っている)から始める
         var view = new FakeView(WorldA, ox0 - 150, oy0 - 50, VW / trueGain, VH / (trueGain * 9 / 16 * 1.3));
         var result = rec.Recover(view.Current, view.Look, () => false);
@@ -153,7 +169,7 @@ public class AimTests : IDisposable
     public void RecoverSweepsToFindReferenceSceneWhenOffScreen(double ox0, double oy0)
     {
         var rec = NewRecovery();
-        rec.NoteCatch(View(WorldA, 500, 300), 1000);
+        HealthyCatch(rec, View(WorldA, 500, 300), 1000);
         double ox = ox0, oy = oy0;
         Frame Look(int dx, int dy) { ox += dx * VW / 800.0; oy += dy * VH / 450.0; return Panorama(ox, oy); }
         var result = rec.Recover(Panorama(ox, oy), Look, () => false);
@@ -165,7 +181,7 @@ public class AimTests : IDisposable
     public void RecoverSweepReturnsToStartWhenSceneIsNeverFound()
     {
         var rec = NewRecovery();
-        rec.NoteCatch(View(WorldA, 500, 300), 1000);
+        HealthyCatch(rec, View(WorldA, 500, 300), 1000);
         double ox = 2000, oy = 250;      // 世界が見える向きが 1 周のどこにも掛からない高さ
         Frame Look(int dx, int dy) { ox += dx * VW / 800.0; oy += dy * VH / 450.0; return new Frame(VW, VH); }
         Assert.Equal(AimRecoverResult.NoMatch, rec.Recover(new Frame(VW, VH), Look, () => false));
@@ -176,7 +192,7 @@ public class AimTests : IDisposable
     public void RecoverGivesUpWhenInputHasNoEffect()
     {
         var rec = NewRecovery();
-        rec.NoteCatch(View(WorldA, 500, 300), 1000);
+        HealthyCatch(rec, View(WorldA, 500, 300), 1000);
         var view = new FakeView(WorldA, 350, 300, 0, 0);      // マウスを動かしても視点が動かない(VRChat が前面でない等)
         Assert.Equal(AimRecoverResult.InputFailed, rec.Recover(view.Current, view.Look, () => false));
         Assert.True(view.Calls <= 4);
@@ -187,7 +203,7 @@ public class AimTests : IDisposable
     {
         var rec = NewRecovery();
         Assert.Equal(AimRecoverResult.NoReference, rec.Recover(View(WorldA, 500, 300), (_, _) => null, () => false));
-        rec.NoteCatch(View(WorldA, 500, 300), 1000);
+        HealthyCatch(rec, View(WorldA, 500, 300), 1000);
         var other = new FakeView(WorldB, 500, 300, 0, 0);
         Assert.Equal(AimRecoverResult.NoMatch, rec.Recover(other.Current, other.Look, () => false));
         var view = new FakeView(WorldA, 350, 300, 1, 1);
@@ -198,7 +214,7 @@ public class AimTests : IDisposable
     [Fact]
     public void ReferenceSurvivesRestart()
     {
-        NewRecovery().NoteCatch(View(WorldA, 500, 300), 1000);
+        HealthyCatch(NewRecovery(), View(WorldA, 500, 300), 1000);
         Assert.True(File.Exists(new Paths(dir).AimReference));
         var reloaded = NewRecovery();
         Assert.True(reloaded.HasReference);
