@@ -27,6 +27,17 @@ public class FarmGridTests
     }
 
     [Fact]
+    public void WinterGreenhouse_PaleCellsAreDry()
+    {
+        // 冬の温室: 白っぽい薄橙の土が乾いている(青/赤が 0.47〜0.54)、濃い茶が水やり済み(0.36〜0.43)。閾値は 0.46
+        var s = FarmGrid.Scan(Imaging.Load(Fixture("greenhouse_winter_dry.jpg")), 14, 0.46, 0.002);
+        Assert.Equal(8, s.Plots.Count);
+        int Count(int plot, char c) => s.Plots[plot].Cells.Count(x => x == c);
+        foreach (int i in new[] { 0, 1, 7 }) Assert.True(Count(i, 'p') >= 10, $"plot {i} should be mostly dry");        // 白っぽい面
+        foreach (int i in new[] { 2, 5, 6 }) Assert.True(Count(i, 'w') >= 10, $"plot {i} should be mostly watered");     // 濃い茶の面
+    }
+
+    [Fact]
     public void AvatarJoiningTwoPlots_StillFindsAllEight()
     {
         var s = Scan("avatar_between_plots.jpg");

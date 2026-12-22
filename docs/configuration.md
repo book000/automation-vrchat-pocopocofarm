@@ -260,7 +260,7 @@ Periodic photos of the farm through the in-game camera, and their analysis. Requ
 | `camera_tab` | number[] | `[0.499, 0.872]` |  | Position of the camera tab icon as [x, y] screen ratios. |
 | `stream_button` | number[] | `[0.469, 0.486]` |  | Position of the Stream Camera button as [x, y] screen ratios. |
 | `farm_edge_contrast` | integer | `14` |  | Farm analysis: darkness (luminance difference from the surroundings) at which a pixel counts as a plot border. |
-| `farm_empty_br` | number | `0.54` |  | Farm analysis: light-brown soil whose blue/red ratio is at or above this value counts as not yet watered (dark brown watered soil is about 0.48, light brown about 0.6). |
+| `farm_empty_br` | number | `0.54` |  | Farm analysis: light-brown soil whose blue/red ratio is at or above this value counts as not yet watered (dark brown watered soil is about 0.48, light brown about 0.6). In the snowy greenhouse the soil is orange: watered about 0.36-0.43, dry (pale) about 0.47-0.54, so use 0.46 there. |
 | `farm_plant_ratio` | number | `0.002` |  | Farm analysis: a light-brown cell with at least this fraction of green pixels counts as planted. |
 | `farm_inset_x` | number | `0.05` |  | Farm analysis: horizontal fraction by which cell centers are moved inside the plot border. |
 | `farm_inset_y` | number | `0.035` |  | Farm analysis: vertical fraction by which cell centers are moved inside the plot border. |

@@ -239,7 +239,7 @@ public static class FarmGrid
                 if (g >= r * 0.95 && g > b + 15) { green++; continue; }
                 if (r >= 150 && g >= r * 0.72 && b < r * 0.5 && g > b + 50) { green++; continue; }      // 黄色い株(実った・別種の苗)も植えてあるとみなす
                 double br = (double)b / Math.Max(1, r);
-                if (r >= 140 && br >= p.EmptyBr && br <= 0.75) light++;
+                if (r >= 90 && br >= p.EmptyBr && br <= 0.75) light++;      // 日陰の乾いた土(冬は r が 100 台)も薄茶として数える
                 else if (r >= 60 && br >= 0.25 && br < p.EmptyBr) dark++;       // 日が当たって明るい土(r>=200)も濃い土として数える
                 else other++;
             }
