@@ -12,6 +12,8 @@ public sealed class NekoCollector(Config cfg, EventLog events, EvidenceSaver sav
     public void Note(Sighting s, Frame f, string state)
     {
         var text = s.Neko!;
+        // つららは数分おきに届くだけで情報が無いので記録しない
+        if (text.Contains("つらら", StringComparison.Ordinal)) return;
         if (neko is { } cur && s.T - cur.LastT < cfg.NekoMergeGap && Toast.SeqRatio(cur.Text, text) >= 0.5)
         {
             neko = cur with { Text = text.Length > cur.Text.Length ? text : cur.Text, LastT = s.T };
