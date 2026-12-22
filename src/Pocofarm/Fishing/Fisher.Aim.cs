@@ -47,13 +47,25 @@ public sealed partial class Fisher
     }
 
     /// <summary>連続失敗が閾値に達していて、この失敗数ではまだ視点補正を試していない。</summary>
-    bool AimRecoverDue => cfg.AimRecover && !dryRun && aim.HasReference && (castFailures >= cfg.CastFailAlertCount && aimTriedFor < castFailures || MissStreakAimDue);
+    bool AimRecoverDue => cfg.AimRecover && !dryRun && aim.HasReference && (castFailures >= cfg.CastFailAlertCount && aimTriedFor < castFailures || MissStreakAimDue || FailureRateAimDue);
 
     /// <summary>
     /// 投げ失敗ではなく当たり見逃し・早すぎが続くときも、視点が上がって投げが木や看板に当たっているのが原因のことがある。
     /// 基準画面とのずれを測るだけなら害はない(ずれていなければ動かさない)ので、釣れない結果が 4 回続いたら 30 秒に 1 回まで測る。
     /// </summary>
-    bool MissStreakAimDue => recorder.MissStreak >= cfg.CastFailAlertCount + 1 && aimTriedForMiss < recorder.MissStreak && Now - lastAimTryAt > 30;
+    bool MissStreakAimDue => recorder.MissStreak >= cfg.CastFailAlertCount + 1 && aimTriedForMiss < recorder.MissStreak && Now - lastAimTryAt > AimRetryGap;
+
+    /// <summary>
+    /// 失敗が連続しなくても、直近 10 回のうち 3 回以上釣れていなければ視点ずれを疑って測る(遠い岸の葦や杭で、釣れたり釣れなかったりを繰り返す形)。
+    /// 測るだけなら害はないので、30 秒に 1 回まで。
+    /// </summary>
+    bool FailureRateAimDue => FailureRateHigh && Now - lastAimTryAt > AimRetryGap;
+
+    /// <summary>次に視点を測るまでの最短間隔[秒]。基準の場面が見つからなかった(立ち位置が変わった等)あとは、振り直しても直らないので長く空ける。</summary>
+    double AimRetryGap => aimNoMatch ? 600 : 30;
+    bool aimNoMatch;
+
+    bool FailureRateHigh => aim.RecentFull && aim.RecentFailures >= 3;
 
     /// <summary>
     /// 視点が池からずれている疑い(連続失敗)があるとき、基準の画面との比較でマウスを動かして戻す。
@@ -63,6 +75,7 @@ public sealed partial class Fisher
     bool TryAimRecover(Frame f)
     {
         aimTriedFor = castFailures; aimTriedForMiss = recorder.MissStreak; lastAimTryAt = Now;
+        Log.Info($"[aim] 視点のずれを測ります(投げ失敗の連続={castFailures} 釣れない連続={recorder.MissStreak} 直近10回の失敗={aim.RecentFailures})");
         if (cap is not { } capture || !WinApi.IsAlive(hwnd)) return false;
         var prevFg = WinApi.ForegroundWindow();
         var cursor = WinApi.CursorPos();
@@ -77,7 +90,7 @@ public sealed partial class Fisher
                 Thread.Sleep((int)(cfg.AimRecoverSettle * 1000));
                 capture.CopyLatestTo(ref grab, ref seen);
                 return grab is null ? null : ToWorkFrame(grab).Clone();     // 次の測定まで grab を書き換えられても崩れないよう複製
-            }, () => control.Poll(), sweep: castFailures >= cfg.CastFailAlertCount);      // 当たり見逃しだけが続くときは視点が合っていることが多いので、探して振り回さない
+            }, () => control.Poll(), sweep: castFailures >= cfg.CastFailAlertCount || FailureRateHigh);      // 当たり見逃しだけが続くときは視点が合っていることが多いので、探して振り回さない
         }
         finally
         {
@@ -85,6 +98,13 @@ public sealed partial class Fisher
             if (prevFg != 0 && prevFg != hwnd) WinApi.EnsureForeground(prevFg);
         }
         lastTick = Now;      // 補正に数秒かかるので、処理の途切れ(gap)と誤認させない
+        aimNoMatch = result is AimRecoverResult.NoMatch or AimRecoverResult.GaveUp;
+        if (aimNoMatch && FailureRateHigh)
+        {
+            // 視点ではなく立ち位置が変わった等で、基準の場面がそもそも画面に無い。マウスでは直せないので、原因を残して知らせる
+            Log.Warn($"[aim] 基準の場面が画面に無いまま釣れない割合が高いです(直近10回の失敗={aim.RecentFailures})。立ち位置やカメラが変わった可能性があります");
+            Notify.Toast("ぽこぽこファーム", "釣れない割合が高く、視点も基準と合いません。立ち位置が変わっていないか確認してください");
+        }
         if (result == AimRecoverResult.Aligned)
         {
             castFailures = 0; alertedTier = 0;

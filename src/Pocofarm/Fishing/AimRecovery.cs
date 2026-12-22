@@ -62,11 +62,22 @@ public sealed class AimRecovery
         if (recent.Count > HealthWindow) recent.Dequeue();
     }
 
+    /// <summary>直近の試行(最大 10 回)で釣れなかった数。視点のずれなど、結果が連続しなくても釣れない割合が高いときの検知に使う。</summary>
+    public int RecentFailures => recent.Count(x => !x);
+
+    /// <summary>直近の試行数が、割合で判断できるほど溜まっているか。</summary>
+    public bool RecentFull => recent.Count >= HealthWindow;
+
+    const double RefUpdateMaxShift = 0.06;      // 基準を更新してよい、いまの画面と基準とのずれの上限(画面幅・高さに対する比率)
+
     /// <summary>連続失敗なしで、直近もほぼ釣れているときの画面を基準にする。ファイルへは 60 秒に 1 回だけ書く(再起動後も使えるように)。</summary>
     public void NoteCatch(Frame f, double now)
     {
         if (recent.Count < HealthWindow || recent.Count(x => x) < HealthMinCaught) return;
-        reference = ViewAligner.ToGrey(f);
+        var grey = ViewAligner.ToGrey(f);
+        // 視点を動かした直後などに、悪い視点で偶然釣れた 1 回が基準を乗っ取らないよう、基準とほぼ同じ画面のときだけ更新する(小さなずれは追従する)
+        if (reference is { } cur && (ViewAligner.Estimate(cur, grey, cfg.AimRecoverMinConfidence) is not { } m || Math.Abs(m.Sx) > RefUpdateMaxShift || Math.Abs(m.Sy) > RefUpdateMaxShift)) return;
+        reference = grey;
         if (now - savedAt < 60) return;
         savedAt = now;
         try { Imaging.SavePng(ViewAligner.ToFrame(reference), paths.AimReference); }

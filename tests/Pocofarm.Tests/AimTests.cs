@@ -131,6 +131,29 @@ public class AimTests : IDisposable
         Assert.False(rec.HasReference);
     }
 
+    [Fact]
+    public void ReferenceIsNotHijackedByCatchInShiftedView()
+    {
+        var rec = NewRecovery();
+        HealthyCatch(rec, View(WorldA, 500, 300), 1000);
+        // 視点がずれたまま偶然釣れた 1 回で、ずれた画面を基準にしてはいけない(補正が「合っている」と答えてしまう)
+        HealthyCatch(rec, View(WorldA, 350, 250), 2000);
+        var view = new FakeView(WorldA, 350, 250, VW / 800.0, VH / (800.0 * 9 / 16));
+        Assert.Equal(AimRecoverResult.Aligned, rec.Recover(view.Current, view.Look, () => false));
+        Assert.True(Math.Abs(view.Ox - 500) <= 0.03 * VW, $"final offset {view.Ox}");
+    }
+
+    [Fact]
+    public void RecentFailuresCountsOnlyTheLastTenOutcomes()
+    {
+        var rec = NewRecovery();
+        for (int i = 0; i < 4; i++) rec.NoteOutcome(false);
+        Assert.False(rec.RecentFull);
+        for (int i = 0; i < 10; i++) rec.NoteOutcome(true);
+        Assert.True(rec.RecentFull);
+        Assert.Equal(0, rec.RecentFailures);
+    }
+
     AimRecovery NewRecovery(Config? cfg = null)
     {
         var paths = new Paths(dir);
