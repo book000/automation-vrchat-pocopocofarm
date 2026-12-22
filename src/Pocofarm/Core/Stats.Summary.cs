@@ -141,10 +141,16 @@ public static partial class Stats
             pts.Add((Tm(e), v, lv));
         }
 
+        // レベルは経験値バーが読めなくても読める。レベルアップの時刻もバー無しの記録から拾う
+        var lvls = evs.Where(e => e.Str("type") == "hud" && e.Num("level") is not null).OrderBy(Tm).Select(e => (T: Tm(e), Lv: (int)e.Num("level")!.Value)).ToList();
+        var lvOk = new List<(double T, int Lv)>();
+        foreach (var x in lvls) if (lvOk.Count == 0 || (x.Lv >= lvOk[^1].Lv && x.Lv <= lvOk[^1].Lv + 1)) lvOk.Add(x);      // 読み違いの下がり・飛びは捨てる
         var ups = new List<double>();
-        for (int i = 1; i < pts.Count; i++) if (pts[i].Lv > pts[i - 1].Lv) ups.Add(pts[i].T);
+        for (int i = 1; i < lvOk.Count; i++) if (lvOk[i].Lv > lvOk[i - 1].Lv) ups.Add(lvOk[i].T);
         var samples = new List<double>();
         for (int i = 1; i < ups.Count; i++) { double x = Exp(ups[i - 1], ups[i]); if (x > 0) samples.Add(x); }
+        // 読み違いで間が極端に短いレベルアップ(丸ごと観測できていない)は基準にしない
+        if (samples.Count > 0) { double mx = samples.Max(); samples = samples.Where(x => x >= mx * 0.3).ToList(); }
 
         double? perLevel = null; string? source = null;
         if (samples.Count > 0) { perLevel = Percentile(samples.TakeLast(5).ToList(), 50); source = "level_ups"; }
@@ -153,19 +159,23 @@ public static partial class Stats
         double hourExp = Exp(now - 3600, now);
         double? expPerHour = hourExp > 0 ? R1(hourExp) : null;
         object? level = null; object? eta = null;
-        if (pts.Count > 0)
+        if (lvOk.Count > 0)
         {
-            var last = pts[^1];
-            level = new Dictionary<string, object?> { ["level"] = last.Lv, ["xp"] = R1((last.V - last.Lv) * 100) };
-            if (perLevel is { } pl && expPerHour is { } rate)
+            int lv = lvOk[^1].Lv;
+            // 現在のレベル内の進み具合: 同じレベルで 1 時間以内にバーが読めていればバー、無ければ最後のレベルアップからの獲得経験値で見積もる
+            double? frac = null;
+            if (pts.Count > 0 && pts[^1].Lv == lv && now - pts[^1].T <= 3600) frac = pts[^1].V - lv;
+            else if (perLevel is { } pl0 && ups.Count > 0 && lvOk.Any(x => x.Lv == lv && x.T == ups[^1])) frac = Math.Min(0.99, Exp(ups[^1], now) / pl0);
+            level = new Dictionary<string, object?> { ["level"] = lv, ["xp"] = frac is { } f0 ? R1(f0 * 100) : null };
+            if (perLevel is { } pl && expPerHour is { } rate && frac is { } fr)
             {
-                double remain = (1 - (last.V - last.Lv)) * pl;
+                double remain = (1 - fr) * pl;
                 eta = new Dictionary<string, object?>
                 {
-                    ["next_level"] = last.Lv + 1,
+                    ["next_level"] = lv + 1,
                     ["hours"] = R1(remain / rate),
-                    ["goal"] = goal > last.Lv ? goal : null,
-                    ["goal_hours"] = goal > last.Lv ? R1((remain + (goal - last.Lv - 1) * pl) / rate) : null,
+                    ["goal"] = goal > lv ? goal : null,
+                    ["goal_hours"] = goal > lv ? R1((remain + (goal - lv - 1) * pl) / rate) : null,
                 };
             }
         }

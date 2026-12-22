@@ -178,6 +178,25 @@ public class StatsOpsTests
     }
 
     [Fact]
+    public void Progress_UsesLatestLevelAndExpSinceLevelUpWhenBarIsUnreadable()
+    {
+        // バーが長く読めなかった(xp なし)間も、レベルは最新を使い、レベルアップからの獲得経験値で進み具合を見積もる。極端に短いレベルアップ間は基準にしない
+        var evs = new List<JsonObject> { Ev(At(0), "hud", o => { o["level"] = 10; o["xp"] = 0.4; }) };
+        for (int i = 0; i < 20; i++) evs.Add(Attempt(At(0.1) + i, "caught", "フナ", 5));
+        evs.Add(Ev(At(1), "hud", o => { o["level"] = 11; o["xp"] = null; }));
+        evs.Add(Ev(At(1.01), "hud", o => { o["level"] = 12; o["xp"] = null; }));      // 読み違いで直後に上がった扱い(経験値ほぼ 0)
+        for (int i = 0; i < 20; i++) evs.Add(Attempt(At(1.1) + i, "caught", "フナ", 5));
+        evs.Add(Ev(At(2), "hud", o => { o["level"] = 13; o["xp"] = null; }));
+        double now = At(2.5);
+        for (int i = 0; i < 10; i++) evs.Add(Attempt(now - 600 + i, "caught", "フナ", 5));
+        var p = Stats.Progress(evs, now);
+        var level = (Dictionary<string, object?>)p["level"]!;
+        Assert.Equal(13, level["level"]);
+        Assert.Equal(100.0, p["exp_per_level"]);
+        Assert.Equal(50.0, level["xp"]);
+    }
+
+    [Fact]
     public void Progress_DailyTrendHasSevenDays()
     {
         var p = Stats.Progress([Attempt(At(1), "caught", "フナ", 5)], At(2));
