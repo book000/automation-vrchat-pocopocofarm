@@ -243,6 +243,17 @@ public class CoreTests
         Assert.Null(Hud.XpFraction(blank, roi));
     }
 
+    [Fact]
+    public void XpFractionFindsBarShiftedFromRoi()
+    {
+        // 領域がバーの上へ 6px ずれていても(領域の高さ 9px・バーの太さ 8px)、バーを見つけて読む
+        var img = new Frame(1000, 1000);
+        img.Fill(0, 0, 1000, 1000, 60, 60, 60);
+        double[] roi = [0.2, 0.8, 0.4, 0.809];
+        img.Fill(200, 806, 255, 814, 40, 200, 240);
+        Assert.InRange(Hud.XpFraction(img, roi)!.Value, 0.233 - 0.02, 0.233 + 0.02);
+    }
+
     static JsonObject E(double now, double ago, string outcome, Action<JsonObject>? extra = null)
     {
         var o = new JsonObject { ["_t"] = now - ago, ["outcome"] = outcome };
