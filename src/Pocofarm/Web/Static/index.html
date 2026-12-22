@@ -718,23 +718,24 @@ function drawScan(){
     const u=ix+(1-2*ix)*((k%3)+.5)/3,v=iy+(1-2*iy)*(Math.floor(k/3)+.5)/4,tx=a[0]+(b[0]-a[0])*u,ty=a[1]+(b[1]-a[1])*u,bx=dd[0]+(c[0]-dd[0])*u,by=dd[1]+(c[1]-dd[1])*u;
     return[tx+(bx-tx)*v,ty+(by-ty)*v,Math.hypot(b[0]-a[0],b[1]-a[1])*(1-2*ix)/3*0.42]};
   const pill=(t,c)=>'<span style="color:'+c+'">'+t+'</span>';
-  const NOW={e:'#e53935',b:'#fb8c00','?':'#ab47bc'};
-  // 現状: 塗りの点(植えなし=赤、植えなし・水やり済=橙、隠れて不明=紫)。変化: 枠(植えた=緑、水やり=青、植え消失=赤、水戻り=橙)
+  const NOW={e:'#e53935',b:'#fb8c00','?':'#ab47bc',p:'#fdd835'};
+  // 現状: 塗りの点(植えなし=赤、植えなし・水やり済=橙、隠れて不明=紫、水やり前=黄)。変化: 枠(植えた=緑、水やり=青、植え消失=赤、水戻り=橙)
   if(FM.mark&&s.unplanted!==undefined)s.plots.forEach(p=>{for(let k=0;k<12;k++){const ch=p.cells[k];if(!NOW[ch])continue;const [x,y,r]=pos(p,k);g.fillStyle=NOW[ch];g.beginPath();g.arc(x,y,r*0.32,0,6.3);g.fill()}});
   if(FM.mark&&d)d.cells.forEach(c=>{const [x,y,r0]=pos(s.plots[c.i],c.k);c.kinds.forEach((kd,n)=>{g.strokeStyle=FDCOL[kd];const r=r0*(1-n*0.3);g.strokeRect(x-r,y-r,r*2,r*2)})});
   const at=(cells,set)=>{const o=[];for(let k=0;k<12;k++)if(set.includes(cells[k]))o.push((Math.floor(k/3)+1)+'-'+(k%3+1));return o};
   const chips=s.plots.map((p,i)=>{
-    const pl=s.unplanted!==undefined?at(p.cells,'eb'):[],o=d&&d.plots[i];
+    const pl=s.unplanted!==undefined?at(p.cells,'eb'):[],dr=s.unplanted!==undefined?at(p.cells,'p'):[],o=d&&d.plots[i];
     const ch=o?[o.pg?'<span style="color:'+FDCOL.pg+'">植 +'+o.pg+'</span>':'',o.wg?'<span style="color:'+FDCOL.wg+'">水 +'+o.wg+'</span>':'',o.pl?'<span style="color:'+FDCOL.pl+'">植 −'+o.pl+'</span>':'',o.wl?'<span style="color:'+FDCOL.wl+'">水戻 '+o.wl+'</span>':''].filter(Boolean).join(' '):'';
     return '<div'+(pl.length?' class="bad"':'')+'><b>'+(PLOT_NAME[i]||('畑'+(i+1)))+'</b>'
       +(pl.length?'<span class="cells">植えなし '+pl.join(' ')+'</span>':'<span class="ok">植え済</span>')
+      +(dr.length?'<span class="wc" style="color:#c68400">水やり前 '+dr.join(' ')+'</span>':'')
       +(d?'<span class="wc">'+(ch||'変化なし')+'</span>':'')+'</div>'}).join('');
   const none=d&&!(d.pg+d.wg+d.pl+d.wl);
   box.innerHTML='<div class="fmrow"><em>現状</em><div class="fmsum">'+(s.unplanted!==undefined?pill('植えなし '+s.unplanted,s.unplanted?'#e53935':'#43a047')+pill('水やり前 '+s.dry,'var(--mute)')+pill('水やり済 '+s.done,'var(--mute)')
     +(s.hidden?pill('不明 '+s.hidden,'#ab47bc'):''):'')+(s.plots.length!==8?pill('畑 '+s.plots.length+'面のみ検出','#e53935'):'')+'</div></div>'
     +(d?'<div class="fmrow"><em>変化</em><div class="fmsum">'+pill('植え +'+d.pg,FDCOL.pg)+pill('水やり +'+d.wg,FDCOL.wg)+(d.pl?pill('植え −'+d.pl,FDCOL.pl):'')+(d.wl?pill('水戻り '+d.wl,FDCOL.wl):'')+(none?pill('変化なし','var(--mute)'):'')+'</div></div>':'')
     +'<div class="fmplots">'+chips+'</div>'
-    +'<div class="fmleg"><span><b>●</b> 現状: <i style="background:#e53935"></i>植えなし <i style="background:#fb8c00"></i>植えなし+水やり済 <i style="background:#ab47bc"></i>不明</span>'
+    +'<div class="fmleg"><span><b>●</b> 現状: <i style="background:#e53935"></i>植えなし <i style="background:#fb8c00"></i>植えなし+水やり済 <i style="background:#ab47bc"></i>不明 <i style="background:#fdd835"></i>水やり前</span>'
     +(d?'<span><b>□</b> 変化: <i style="background:'+FDCOL.pg+'"></i>植えた <i style="background:'+FDCOL.wg+'"></i>水やり <i style="background:'+FDCOL.pl+'"></i>植え消失 <i style="background:'+FDCOL.wl+'"></i>水戻り</span><span>写真を左右になぞる/ダブルクリックで前後を比較</span>':'')+'</div>';
 }
 $('fmimg').addEventListener('load',drawScan);addEventListener('resize',drawScan);
