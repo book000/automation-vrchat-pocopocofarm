@@ -155,7 +155,7 @@ public sealed partial class FarmShots(Paths paths, Config cfg, IFishingControl d
             }
             if (!attach && SpoutCamera.IsStreaming()) { await SpoutCamera.CloseAsync(cfg); if (SpoutCamera.IsStreaming()) Log.Warn("ファーム写真: 配信を止められません(釣果が読めない状態のままです)"); }
         }
-        Log.Info($"ファーム写真: 釣りを止めた時間 約{stopped.Elapsed.TotalSeconds:F1}秒");
+        Log.Info($"ファーム写真: {(cfg.FarmShotPause ? "釣りを止めた時間" : "撮影にかかった時間(釣りは続行)")} 約{stopped.Elapsed.TotalSeconds:F1}秒");
         if (result is not null) Log.Warn("ファーム写真: " + result);
         return result;
     }

@@ -56,7 +56,8 @@ public static class CameraPoc
                 var v = text.Split([' ', ',', '\n', '\r'], StringSplitOptions.RemoveEmptyEntries)
                     .Select(x => float.Parse(x, System.Globalization.CultureInfo.InvariantCulture)).ToArray();
                 if (v.Length != 7) { Console.WriteLine("pose.txt は 7 個の数値が必要です"); continue; }
-                Osc.SetPose(v, cfg.OscPort);
+                Osc.SetPose(v[..6], cfg.OscPort);
+                Osc.SetZoom(v[6], cfg.OscPort);
                 await Task.Delay(1500);
                 var f = rx.Grab(cfg.SpoutSender, out var e);
                 var path = Path.Combine(dir, $"shot_{++n}.png");
