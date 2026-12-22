@@ -156,8 +156,10 @@ public static partial class Stats
         if (samples.Count > 0) { perLevel = Percentile(samples.TakeLast(5).ToList(), 50); source = "level_ups"; }
         else if (pts.Count >= 2 && pts[^1].V - pts[0].V >= 0.3 && Exp(pts[0].T, pts[^1].T) > 0) { perLevel = R1(Exp(pts[0].T, pts[^1].T) / (pts[^1].V - pts[0].V)); source = "bar"; }
 
-        double hourExp = Exp(now - 3600, now);
-        double? expPerHour = hourExp > 0 ? R1(hourExp) : null;
+        // 直近 3 時間の、釣りをしていた時間(5 分刻みで試行があった枠)あたりの経験値。停止していた時間で見込みが遅くならないようにする
+        double winExp = Exp(now - 10800, now);
+        double winActiveH = evs.Where(e => e.Str("type") == "attempt" && Tm(e) > now - 10800 && Tm(e) <= now).Select(e => (long)(Tm(e) / 300)).Distinct().Count() * 300 / 3600.0;
+        double? expPerHour = winExp > 0 && winActiveH > 0 ? R1(winExp / winActiveH) : null;
         object? level = null; object? eta = null;
         if (lvOk.Count > 0)
         {

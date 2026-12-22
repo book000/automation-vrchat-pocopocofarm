@@ -153,11 +153,11 @@ public class StatsOpsTests
         var p = Stats.Progress(evs, now, new Dictionary<string, int> { ["フナ"] = 10 }, 14);
         Assert.Equal(100.0, p["exp_per_level"]);
         Assert.Equal("level_ups", p["exp_per_level_source"]);
-        Assert.Equal(50.0, p["exp_per_hour"]);
+        Assert.Equal(1000.0, p["exp_per_hour"]);      // 直近 3 時間の 250 経験値を、試行があった 3 枠(0.25 時間)で割る
         var eta = (Dictionary<string, object?>)p["eta"]!;
         Assert.Equal(13, eta["next_level"]);
-        Assert.Equal(1.0, eta["hours"]);            // 残り 50% × 100 / 50 経験値毎時
-        Assert.Equal(3.0, eta["goal_hours"]);       // (残り 50 + Lv13→14 の 100) / 50 経験値毎時
+        Assert.InRange((double)eta["hours"]!, 0.0, 0.1);            // 残り 50 経験値 / 1000 経験値毎時(小数 1 桁に丸める)
+        Assert.InRange((double)eta["goal_hours"]!, 0.1, 0.2);       // (残り 50 + Lv13→14 の 100) / 1000 経験値毎時
     }
 
     [Fact]
