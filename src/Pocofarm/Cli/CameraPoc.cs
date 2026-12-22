@@ -53,6 +53,21 @@ public static class CameraPoc
                     Console.WriteLine($"{cpath} {cf.Width}x{cf.Height}");
                     continue;
                 }
+                if (text.StartsWith("click ", StringComparison.Ordinal))
+                {
+                    // 実験用: VRChat のクライアント領域の比率(rx ry)をクリックする
+                    var xy = text[6..].Split(' ', StringSplitOptions.RemoveEmptyEntries).Select(x => double.Parse(x, System.Globalization.CultureInfo.InvariantCulture)).ToArray();
+                    var hwnd = WinApi.FindWindow(cfg.WindowTitle);
+                    if (hwnd == 0 || xy.Length != 2 || !WinApi.EnsureForeground(hwnd)) { Console.WriteLine("click できません"); continue; }
+                    var g = WinApi.Geometry(hwnd);
+                    WinApi.ClickAt(g.Left + (int)(g.Width * xy[0]), g.Top + (int)(g.Height * xy[1]));
+                    await Task.Delay(1200);
+                    var kf = rx.Grab(cfg.SpoutSender, out _);
+                    var kp = Path.Combine(dir, $"shot_{++n}.png");
+                    if (kf is not null) Imaging.SavePng(kf, kp);
+                    Console.WriteLine($"click {xy[0]:F3} {xy[1]:F3} → {kp}");
+                    continue;
+                }
                 var v = text.Split([' ', ',', '\n', '\r'], StringSplitOptions.RemoveEmptyEntries)
                     .Select(x => float.Parse(x, System.Globalization.CultureInfo.InvariantCulture)).ToArray();
                 if (v.Length != 7) { Console.WriteLine("pose.txt は 7 個の数値が必要です"); continue; }
@@ -69,7 +84,7 @@ public static class CameraPoc
         }
         finally
         {
-            await SpoutCamera.CloseAsync(cfg);
+            if (!attach) await SpoutCamera.CloseAsync(cfg);      // 手で開いたカメラ・配信は閉じずにそのまま残す
         }
     }
 }
