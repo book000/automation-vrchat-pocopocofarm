@@ -46,6 +46,38 @@ public static class SpoutCamera
         finally { WinApi.MoveCursor(saved.X, saved.Y); }
     }
 
+    /// <summary>
+    /// カメラの画面 UI だけを、左上の X ボタンで閉じる(配信は残る)。UI が出たままだと画面中央を覆って釣りができないが、
+    /// Mode 0 で閉じると配信の画像が止まるので、手で閉じるときと同じ X ボタンを押す。UI が消え、配信が続いていれば true。
+    /// </summary>
+    public static async Task<bool> CloseUiAsync(Config cfg)
+    {
+        var hwnd = WinApi.FindWindow(cfg.WindowTitle);
+        if (hwnd == 0 || !WinApi.EnsureForeground(hwnd)) return false;
+        var saved = WinApi.CursorPos();
+        using var cap = new WgcCapture(hwnd);
+        cap.Start();
+        try
+        {
+            Frame? frame = null; long seen = 0;
+            var g = WinApi.Geometry(hwnd);
+            for (int attempt = 0; attempt < 3; attempt++)
+            {
+                await Task.Delay(500);
+                if (!LatestFrame(cap, ref frame, ref seen)) continue;
+                if (IconFinder.Find(frame!, "ui_camera_close.png", CloseRegion, 0.8) is not { } hit)
+                    return IsStreaming();      // X が見えない = UI が閉じている
+                Log.Info($"Spout: カメラ UI の X ボタンを検出 ({hit.X:F3},{hit.Y:F3}) 一致 {hit.Score:F2}");
+                WinApi.ClickAt(g.Left + (int)(g.Width * hit.X), g.Top + (int)(g.Height * hit.Y));
+                await Task.Delay(800);
+            }
+            return false;
+        }
+        finally { WinApi.MoveCursor(saved.X, saved.Y); }
+    }
+
+    static readonly (double X0, double Y0, double X1, double Y1) CloseRegion = (0.0, 0.0, 0.6, 0.6);
+
     /// <summary>配信を止めてカメラを閉じる(カメラは開いている前提)。</summary>
     public static async Task CloseAsync(Config cfg)
     {

@@ -39,3 +39,21 @@ public class BobberFarTests
         Assert.InRange(b.Y, 298, 330);
     }
 }
+
+public class CameraCloseButtonTests
+{
+    /// <summary>カメラ UI の X ボタンを、背景の違う 2 つの画面から見つける(UI だけ閉じて配信を残す操作に使う)。</summary>
+    [Theory]
+    [InlineData("camera_ui_open_a.png", 0.224, 0.313)]
+    [InlineData("camera_ui_open_b.png", 0.219, 0.305)]
+    public void カメラUIのXボタンを見つける(string file, double x, double y)
+    {
+        var d = new DirectoryInfo(AppContext.BaseDirectory);
+        while (d is not null && !Directory.Exists(Path.Combine(d.FullName, "tests", "fixtures"))) d = d.Parent;
+        var f = Imaging.Load(Path.Combine(d!.FullName, "tests", "fixtures", "menu", file));
+        var hit = IconFinder.Find(f, "ui_camera_close.png", (0, 0, 0.6, 0.6), 0.8);
+        Assert.NotNull(hit);
+        Assert.InRange(hit!.Value.X, x - 0.01, x + 0.01);
+        Assert.InRange(hit.Value.Y, y - 0.01, y + 0.01);
+    }
+}

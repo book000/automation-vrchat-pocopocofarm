@@ -95,11 +95,13 @@ public sealed partial class FarmShots(Paths paths, Config cfg, IFishingControl d
     }
 
     /// <summary>釣りを止め、カメラを開いて配信し、1 枚保存して元に戻す。失敗時は理由を返す。</summary>
-    async Task<string?> ShootAsync(SpoutReceiver rx, bool wasPaused, bool calibrate = false)
+    async Task<string?> ShootAsync(SpoutReceiver rx, bool wasPaused, bool calibrate = false, bool forceOpen = false)
     {
-        // 手動で開いたカメラの位置・ズームを保つ設定のときは、すでに配信中のカメラをそのまま使い、開閉も位置の指定もしない
-        bool attach = cfg.FarmKeepCamera && SpoutCamera.IsStreaming();
-        if (!wasPaused && cfg.FarmShotPause)
+        // 常駐設定: 配信中のカメラ(手で作った状態、または前回この関数が作った状態)があれば、開閉も位置の指定もせずそのまま撮る。
+        // 無いときだけ釣りを止めてカメラを開き、撮ったあとは UI だけ X で閉じて配信を残す(以降はメニュー操作なしで撮れる)
+        bool resident = cfg.FarmKeepCamera;
+        bool attach = resident && !forceOpen && SpoutCamera.IsStreaming() && await StreamIsLiveAsync(rx);
+        if (!wasPaused && (cfg.FarmShotPause || (resident && !attach)))
         {
             // 釣果の取りこぼしを避けるため、釣れた直後(cooldown)の短い隙間でだけ止める。来なければ今回は見送る
             for (int i = 0; dash.State() != "cooldown"; i++)
@@ -131,6 +133,12 @@ public sealed partial class FarmShots(Paths paths, Config cfg, IFishingControl d
             }
             if (await GrabShotAsync(rx, cfg.FarmGrabAttempts) is { } shot)
             {
+                // 配信が残っていても、畑が 1 面も写っていなければ(カメラを閉じて自分の視点に戻った等)、カメラを開き直して撮り直す
+                if (attach && FarmGrid.Scan(shot, FarmScanParams.From(cfg)).Plots.Count == 0)
+                {
+                    Log.Info("ファーム写真: 配信に畑が写っていません。カメラを開き直します");
+                    return await ShootAsync(rx, wasPaused, calibrate, forceOpen: true);
+                }
                 if (!attach && (calibrate || (cfg.FarmCalibrate && !calChecked)))
                 {
                     calChecked = true;
@@ -150,14 +158,35 @@ public sealed partial class FarmShots(Paths paths, Config cfg, IFishingControl d
             Phase = ""; Note = "";
             if (!attach)
             {
-                if (cfg.FarmHidePeople) Osc.SetCameraLayers(true, cfg.OscPort);
-                await SpoutCamera.CloseAsync(cfg);
+                // 常駐: UI だけ閉じて配信を残す。閉じられなければ、UI が池を覆わないよう全部閉じる
+                if (resident && result is null && await SpoutCamera.CloseUiAsync(cfg)) Log.Info("ファーム写真: カメラ UI を閉じ、配信は残しました");
+                else
+                {
+                    if (resident) Log.Warn("ファーム写真: カメラ UI を閉じられないため、カメラを閉じます");
+                    if (cfg.FarmHidePeople) Osc.SetCameraLayers(true, cfg.OscPort);
+                    await SpoutCamera.CloseAsync(cfg);
+                }
             }
-            if (!attach && SpoutCamera.IsStreaming()) { await SpoutCamera.CloseAsync(cfg); if (SpoutCamera.IsStreaming()) Log.Warn("ファーム写真: 配信を止められません(釣果が読めない状態のままです)"); }
+            if (!attach && !(resident && SpoutCamera.IsStreaming() && result is null) && SpoutCamera.IsStreaming()) { await SpoutCamera.CloseAsync(cfg); if (SpoutCamera.IsStreaming()) Log.Warn("ファーム写真: 配信を止められません(釣果が読めない状態のままです)"); }
         }
-        Log.Info($"ファーム写真: {(cfg.FarmShotPause ? "釣りを止めた時間" : "撮影にかかった時間(釣りは続行)")} 約{stopped.Elapsed.TotalSeconds:F1}秒");
+        Log.Info($"ファーム写真: {(cfg.FarmShotPause || (resident && !attach) ? "釣りを止めた時間" : "撮影にかかった時間(釣りは続行)")} 約{stopped.Elapsed.TotalSeconds:F1}秒");
         if (result is not null) Log.Warn("ファーム写真: " + result);
         return result;
+    }
+
+    /// <summary>
+    /// 送信元が残っているだけで画像が止まっている配信(カメラを閉じたあとなど)を、生きていると誤認しないための確認。
+    /// 少し間を置いて 2 枚読み、1 画素でも違えば生きている(動く植物や粒子があるので、生きていれば毎回違う)。
+    /// </summary>
+    async Task<bool> StreamIsLiveAsync(SpoutReceiver rx)
+    {
+        var a = rx.Grab(cfg.SpoutSender, out _)?.Clone();
+        if (a is null) return false;
+        await Task.Delay(500);
+        var b = rx.Grab(cfg.SpoutSender, out _);
+        bool live = b is not null && !a.Data.AsSpan().SequenceEqual(b.Data);
+        if (!live) Log.Info("ファーム写真: Spout の送信元は残っていますが画像が止まっています。カメラを開き直します");
+        return live;
     }
 
     /// <summary>フレームを取って切り抜く。取れなければ attempts 回まで取り直して null。</summary>
