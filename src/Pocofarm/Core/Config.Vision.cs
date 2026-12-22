@@ -45,6 +45,10 @@ public sealed partial class Config
     [Desc("投げる前から見えていたウキ候補(他人のウキ・アバターの赤白)の位置を覚えておく秒数。映ったり消えたりする物も投げ後に除くため")] public double BobberDecoyKeepSeconds { get; set; } = 120;
     [Desc("ウキ候補の位置を覚える升目の大きさ(基準解像度の画素)")] public double BobberDecoyCell { get; set; } = 40;
     [Desc("画面全体の候補の点数が追跡中の候補のこの倍率を超えたら、そちらへ乗り換える")] public double BobberSwitchRatio { get; set; } = 1.5;
+    [Desc("釣れた実績の着水位置からこの距離[px](基準解像度)を超えて離れた所で静止した物は、ウキではない可能性が高いとして探し直す")] public double LandingPriorPx { get; set; } = 100;
+    [Desc("着水位置から外れた静止物を続けて退けてよい回数。これを超えたら視点が変わったとみなして受け入れる(釣れるとやり直し)")] public int LandingRejectMax { get; set; } = 3;
+    [Desc("当たり待ちでウキを探す範囲の半径(ウキが元の位置に残っているとみなす距離 bobber_near_px の何倍か)。沈みでウキが動く量より少し広く、背景の赤白を拾わない狭さにする")] public double BobberLockRadius { get; set; } = 3.0;
+    [Desc("当たり待ちで静止位置の近くにウキが見えなくても、画面全体を探し直さず「見えない」のままにするフレーム数(これを超えたら従来どおり全体を探す)")] public int BobberLockLostFrames { get; set; } = 30;
     [Desc("ウキが元の位置に残っているとみなす距離[px](基準解像度)")] public double BobberNearPx { get; set; } = 15;
     [Desc("ウキが竿先に残っているとみなす幅[px](基準解像度)")] public double RodTipBobberWidth { get; set; } = 15;
     [Desc("視点が動いたとみなす画面の変化量", true)] public double ViewMotionThreshold { get; set; } = 1.2;

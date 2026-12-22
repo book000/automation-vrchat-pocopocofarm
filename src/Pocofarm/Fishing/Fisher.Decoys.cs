@@ -53,12 +53,16 @@ public sealed partial class Fisher
     }
 
     /// <summary>確認クリックで空中だった位置(追っていたのは自分のウキではなかった)を除外の対象にする。</summary>
-    void MarkDecoy((int X, int Y)? pos)
+    /// <summary>ウキの位置が、釣れた実績のある着水位置(5 件以上の中央値)から <see cref="Config.LandingPriorPx"/> を超えて離れているか。実績が無ければ false。</summary>
+    bool OffLanding(Frame f, Bobber b) =>
+        LearnedLanding(f) is { } l && (Math.Abs(b.X - l.X) > cfg.LandingPriorPx * scale || Math.Abs(b.Y - l.Y) > cfg.LandingPriorPx * scale);
+
+    void MarkDecoy((int X, int Y)? pos, bool force = false)
     {
         if (pos is not { } p) return;
         if (Now < viewUnsettledUntil) return;
         // 釣れた実績のある着水位置の近くは本物のウキ。確認クリックのトースト取りこぼしなどで空中と誤判定しても、除外しない
-        if (cur is { } f && LearnedLanding(f) is { } l && Math.Abs(l.X - p.X) <= 2 * cfg.BobberDecoyCell * scale && Math.Abs(l.Y - p.Y) <= 2 * cfg.BobberDecoyCell * scale) return;
+        if (!force && cur is { } f && LearnedLanding(f) is { } l && Math.Abs(l.X - p.X) <= 2 * cfg.BobberDecoyCell * scale && Math.Abs(l.Y - p.Y) <= 2 * cfg.BobberDecoyCell * scale) return;
         int cell = Math.Max(8, (int)(cfg.BobberDecoyCell * scale));
         decoyTracker.Mark(p.X, p.Y, (int)(cfg.BobberDecoyPad * scale), cell, Now);
         Log.Info($"確認クリックで空中だったため、({p.X}, {p.Y}) の候補をウキではないものとして除外します");

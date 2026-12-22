@@ -119,6 +119,16 @@ public sealed partial class Fisher
                             EscalateCastFailures();
                             return;
                         }
+                        // 投げは視線の先へ飛ぶので、釣れた実績の着水位置から大きく外れた所で静止した物は、背景の赤白や岸などの偽物のことが多い。
+                        // 本物を探し直すため除外する(外れる判定が続くなら視点が変わったとみなして受け入れ、釣れた位置の学習をやり直す)
+                        if (b is not null && !startupAdopt && landingRejects < cfg.LandingRejectMax && OffLanding(f, b))
+                        {
+                            landingRejects++;
+                            Log.Info($"静止した物 ({b.X},{b.Y}) は釣れた着水位置から離れているので、ウキではないとして探し直します({landingRejects}/{cfg.LandingRejectMax})");
+                            MarkDecoy((b.X, b.Y), force: true);
+                            dip = NewDip();
+                            return;
+                        }
                         OnArmed(now);
                         return;
                     }

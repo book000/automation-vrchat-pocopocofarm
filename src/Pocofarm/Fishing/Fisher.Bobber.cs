@@ -56,6 +56,17 @@ public sealed partial class Fisher
         int narrow = int.MaxValue;
         // 投げた直後は、竿先から飛んでいく自分のウキを追う。画面の別の場所に現れる他人のウキ・アバターの小物には乗り換えない
         Bobber? b = null;
+        // 当たり待ちで静止位置が分かっているときは、そのごく近くだけを探す。暗い場面ではウキが数フレーム検出から外れ、近傍の探索半径が広いと
+        // 画面の別の物(背景の赤白・葦・岸)を拾って、位置が飛ぶのを「沈み」と取り違えて早引きする
+        if (state is FishState.WaitBite && anchorPos is { } lock0 && !startupAdopt)
+        {
+            int rad = (int)Math.Round(cfg.BobberNearPx * cfg.BobberLockRadius);
+            var near = BobberDetector.Detect(f, region, lastPos ?? lock0, radius: rad, exclude: ex, scale: scale, p: bp, maxWidth: narrow)
+                ?? (lastPos is not null ? BobberDetector.Detect(f, region, lock0, radius: rad, exclude: ex, scale: scale, p: bp, maxWidth: narrow) : null);
+            if (near is not null) { lockLostFrames = 0; return near; }
+            if (++lockLostFrames <= cfg.BobberLockLostFrames) return null;      // 短い見失いは、別の物へ乗り換えずに「見えない」のまま扱う
+        }
+        else lockLostFrames = 0;
         if (state is FishState.CastWait && castFrom is { } cf0 && Now - tState < cfg.CastLostSeconds)
         {
             if (!castMoved) b = BobberDetector.Detect(f, region, cf0, radius: 200, exclude: ex, scale: scale, p: bp, maxWidth: narrow);
