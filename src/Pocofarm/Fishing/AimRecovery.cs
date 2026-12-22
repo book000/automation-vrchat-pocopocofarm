@@ -67,8 +67,9 @@ public sealed class AimRecovery
     /// <summary>
     /// start のずれを測り、<paramref name="look"/>(相対マウス移動 dx, dy を送り、撮り直したフレームを返す。送れなければ null)で戻す。
     /// 符号: dx が正で視点が右へ回り、内容は左へ動く。dy が正で視点が下へ向き、内容は上へ動く。よって内容が (+sx, +sy) ずれていれば dx=+gain*sx, dy=+gain*sy。
+    /// <paramref name="sweep"/> が false なら、基準の場面が見えなくても縦横に振って探さない(視点が合っているのに測れないだけのとき、むやみに動かさない)。
     /// </summary>
-    public AimRecoverResult Recover(Frame start, Func<int, int, Frame?> look, Func<bool> stop)
+    public AimRecoverResult Recover(Frame start, Func<int, int, Frame?> look, Func<bool> stop, bool sweep = true)
     {
         if (reference is not { } rf) return Finish(AimRecoverResult.NoReference, 0, null, null, 0, 0);
         double tol = cfg.AimRecoverTolerance, minScore = cfg.AimRecoverMinConfidence;
@@ -87,7 +88,7 @@ public sealed class AimRecovery
             {
                 Log.Info($"[aim] 基準の場面が見つかりません(補正{moves}回目)");
                 // 空や地面・別の方向を向いているなど、基準の場面が画面に入っていないときは、縦横に振って探す(最初の 1 回だけ)
-                if (!swept && lastMove is null && moves == 0)
+                if (sweep && !swept && lastMove is null && moves == 0)
                 {
                     swept = true;
                     if (SweepScene(rf, look, stop, gx, gy, minScore) is { } found) { cur = found; moves++; continue; }

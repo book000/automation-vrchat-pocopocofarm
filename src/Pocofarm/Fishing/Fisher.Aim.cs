@@ -77,7 +77,7 @@ public sealed partial class Fisher
                 Thread.Sleep((int)(cfg.AimRecoverSettle * 1000));
                 capture.CopyLatestTo(ref grab, ref seen);
                 return grab is null ? null : ToWorkFrame(grab).Clone();     // 次の測定まで grab を書き換えられても崩れないよう複製
-            }, () => control.Poll());
+            }, () => control.Poll(), sweep: castFailures >= cfg.CastFailAlertCount);      // 当たり見逃しだけが続くときは視点が合っていることが多いので、探して振り回さない
         }
         finally
         {
