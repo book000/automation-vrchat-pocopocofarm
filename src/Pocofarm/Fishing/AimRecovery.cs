@@ -53,12 +53,15 @@ public sealed class AimRecovery
 
     const int HealthWindow = 10;      // 基準を更新してよいか見る直近の試行数
     const int HealthMinCaught = 9;      // そのうち釣れた数の下限(視点が悪いまま釣れた 1 回で、悪い視点を基準にしない)
+    const int AdoptStreak = 60;      // 基準と合わない画面でも、これだけ連続して釣れたら立ち位置が変わったとみなして基準にする
     readonly Queue<bool> recent = new();
+    int streak;
 
     /// <summary>試行の結果(釣れたか)を覚える。基準を更新してよいほど安定しているかの判断に使う。</summary>
     public void NoteOutcome(bool caught)
     {
         recent.Enqueue(caught);
+        streak = caught ? streak + 1 : 0;
         if (recent.Count > HealthWindow) recent.Dequeue();
     }
 
@@ -75,8 +78,15 @@ public sealed class AimRecovery
     {
         if (recent.Count < HealthWindow || recent.Count(x => x) < HealthMinCaught) return;
         var grey = ViewAligner.ToGrey(f);
-        // 視点を動かした直後などに、悪い視点で偶然釣れた 1 回が基準を乗っ取らないよう、基準とほぼ同じ画面のときだけ更新する(小さなずれは追従する)
-        if (reference is { } cur && (ViewAligner.Estimate(cur, grey, cfg.AimRecoverMinConfidence) is not { } m || Math.Abs(m.Sx) > RefUpdateMaxShift || Math.Abs(m.Sy) > RefUpdateMaxShift)) return;
+        // 視点を動かした直後などに、悪い視点で偶然釣れた 1 回が基準を乗っ取らないよう、基準とほぼ同じ画面のときだけ更新する(小さなずれは追従する)。
+        // ただし長く連続して釣れているなら、いまの画面こそ正しい(立ち位置が変わった)ので基準を置き換える
+        bool similar = reference is not { } cur || (ViewAligner.Estimate(cur, grey, cfg.AimRecoverMinConfidence) is { } m && Math.Abs(m.Sx) <= RefUpdateMaxShift && Math.Abs(m.Sy) <= RefUpdateMaxShift);
+        if (!similar)
+        {
+            if (streak < AdoptStreak) return;
+            Log.Info($"[aim] 基準と合わない画面で {streak} 回連続して釣れているため、いまの画面を新しい基準にします");
+            savedAt = 0;
+        }
         reference = grey;
         if (now - savedAt < 60) return;
         savedAt = now;

@@ -20,3 +20,6 @@ TestResults/
 # Local tooling / previous layout leftovers
 .claude/
 csharp/
+
+# Local run logs
+pf_*.log

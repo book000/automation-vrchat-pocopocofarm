@@ -164,6 +164,10 @@ Color thresholds, size limits, and settling rules for finding the bobber and det
 | `work_height` | integer | `1080` |  | Reference height for downscaling. When the screen height is at least twice this value (for example 4K) the frame is shrunk by an integer factor before detection and OCR, so behavior matches lower resolutions and processing is lighter. |
 | `bobber_switch_ratio` | number | `1.5` |  | Switch to a whole-screen candidate when its score exceeds the tracked candidate's by this factor. |
 | `bobber_near_px` | number | `15` |  | Distance (px, at reference resolution) within which the bobber counts as still being at a position. |
+| `bobber_lock_radius` | number | `3.0` |  | While waiting for a bite, the bobber is searched only within this many times `bobber_near_px` of its last position (no whole-screen search), so background red/white objects are not mistaken for it. |
+| `bobber_lock_lost_frames` | integer | `30` |  | Frames the bobber may stay undetected while waiting for a bite before the tracker gives up and searches again. |
+| `landing_prior_px` | number | `100` |  | Distance (px, at reference resolution) beyond which a still object far from the learned landing spot is rejected as a decoy. |
+| `landing_reject_max` | integer | `3` |  | Consecutive rejections by `landing_prior_px` after which the object is accepted anyway (the view probably changed). |
 | `rod_tip_bobber_width` | number | `15` |  | Width (px, at reference resolution) at or above which a bobber is considered to be still hanging at the rod tip. |
 | `view_motion_threshold` | number | `1.2` | yes | Amount of screen change that counts as camera movement. |
 | `view_motion_hold` | number | `0.7` | yes | Seconds the view is still treated as moving after camera movement. |

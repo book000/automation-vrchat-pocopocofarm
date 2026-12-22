@@ -249,6 +249,7 @@ public static class FarmGrid
         // 植え(緑があるか)と水やり(濃い茶色か)は別々に見る
         bool watered = dark > light, planted = green >= p.PlantRatio * n;
         int wetPct = light + dark == 0 ? 0 : (int)Math.Round(100.0 * dark / (light + dark));
-        return ((planted, watered) switch { (true, true) => 'w', (true, false) => 'p', (false, true) => 'b', _ => 'e' }, wetPct);
+        // 濡れているのに株が見えないマスは、葉が窓から外れただけで植えてあることがほとんど(実測で植えなし判定の大半が誤り)。植えなしと断定せず不明にする
+        return ((planted, watered) switch { (true, true) => 'w', (true, false) => 'p', (false, true) => '?', _ => 'e' }, wetPct);
     }
 }

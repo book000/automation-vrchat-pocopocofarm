@@ -38,6 +38,16 @@ public class FarmGridTests
     }
 
     [Fact]
+    public void WinterGreenhouse_WetCellsWithOffCenterLeavesAreNotUnplanted()
+    {
+        // 全マスに植えてあって水やり済み。葉が窓の端に寄ったマスを植えなしと誤判定しない
+        var s = FarmGrid.Scan(Imaging.Load(Fixture("greenhouse_winter_wet_full.jpg")), 14, 0.46, 0.002);
+        Assert.Equal(8, s.Plots.Count);
+        Assert.Equal(0, s.Unplanted);
+        Assert.All(s.Plots, p => Assert.True(p.Cells.Count(c => c == 'w') >= 10));
+    }
+
+    [Fact]
     public void AvatarJoiningTwoPlots_StillFindsAllEight()
     {
         var s = Scan("avatar_between_plots.jpg");

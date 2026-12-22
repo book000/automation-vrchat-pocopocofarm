@@ -144,6 +144,19 @@ public class AimTests : IDisposable
     }
 
     [Fact]
+    public void ReferenceIsReplacedAfterLongCatchStreakInShiftedView()
+    {
+        var rec = NewRecovery();
+        HealthyCatch(rec, View(WorldA, 500, 300), 1000);
+        // 立ち位置が変わっても長く連続して釣れているなら、いまの画面が新しい基準になる
+        for (int i = 0; i < 60; i++) rec.NoteOutcome(true);
+        rec.NoteCatch(View(WorldA, 350, 250), 2000);
+        var view = new FakeView(WorldA, 350, 250, VW / 800.0, VH / (800.0 * 9 / 16));
+        Assert.Equal(AimRecoverResult.Aligned, rec.Recover(view.Current, view.Look, () => false));
+        Assert.Equal(350, view.Ox, 1);
+    }
+
+    [Fact]
     public void RecentFailuresCountsOnlyTheLastTenOutcomes()
     {
         var rec = NewRecovery();
