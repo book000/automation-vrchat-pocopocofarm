@@ -47,6 +47,7 @@ public sealed partial class Fisher
         SetState(FishState.WaitBite, $"ウキ静止 base={dip.BaseY:F0}");
         anchorPos = lastPos;
         Log.Info($"ウキ静止を確認 (x,y)={lastPos} 幅={dip.BaseW:F0}");
+        if (cur is { } lf && lastPos is { } lp) { var (lr, ld) = BobberLine.Score(lf, lp.X, lp.Y, scale); Log.Info($"[line] 糸の一致率={lr:F2} 角度={ld}"); }
         if (castDt >= 0) { Log.Info($"[castlock] dt={castDt:F2} ok"); tuner.OnCastSucceeded(castDt); castDt = -1; }
     }
 
