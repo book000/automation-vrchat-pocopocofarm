@@ -168,6 +168,7 @@ Color thresholds, size limits, and settling rules for finding the bobber and det
 | `bobber_lock_lost_frames` | integer | `30` |  | Frames the bobber may stay undetected while waiting for a bite before the tracker gives up and searches again. |
 | `landing_prior_px` | number | `100` |  | Distance (px, at reference resolution) beyond which a still object far from the learned landing spot is rejected as a decoy. |
 | `landing_reject_max` | integer | `3` |  | Consecutive rejections by `landing_prior_px` after which the object is accepted anyway (the view probably changed). |
+| `rod_line_min_ratio` | number | `0.5` |  | Minimum match ratio (0-1) of the thin line running from the rod tip to the bobber. A candidate with a visible line is accepted even when it is far from the learned landing position. |
 | `rod_tip_bobber_width` | number | `15` |  | Width (px, at reference resolution) at or above which a bobber is considered to be still hanging at the rod tip. |
 | `view_motion_threshold` | number | `1.2` | yes | Amount of screen change that counts as camera movement. |
 | `view_motion_hold` | number | `0.7` | yes | Seconds the view is still treated as moving after camera movement. |

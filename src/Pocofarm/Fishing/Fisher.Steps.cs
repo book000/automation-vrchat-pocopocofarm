@@ -122,7 +122,7 @@ public sealed partial class Fisher
                         }
                         // 投げは視線の先へ飛ぶので、釣れた実績の着水位置から大きく外れた所で静止した物は、背景の赤白や岸などの偽物のことが多い。
                         // 本物を探し直すため除外する(外れる判定が続くなら視点が変わったとみなして受け入れ、釣れた位置の学習をやり直す)
-                        if (b is not null && landingRejects < cfg.LandingRejectMax && OffLanding(f, b))
+                        if (b is not null && landingRejects < cfg.LandingRejectMax && OffLanding(f, b) && !HasRodLine(f, b))
                         {
                             landingRejects++;
                             Log.Info($"静止した物 ({b.X},{b.Y}) は釣れた着水位置から離れているので、ウキではないとして探し直します({landingRejects}/{cfg.LandingRejectMax})");
@@ -169,6 +169,15 @@ public sealed partial class Fisher
             case FishState.NeedsAttention:
                 break;      // 人が確認するまで投げない(一時停止→再開で解除)
         }
+    }
+
+    /// <summary>竿先へ伸びる糸がはっきり見える候補は自分のウキ。着水位置の実績から外れていても(視点が変わった後など)除外しない。</summary>
+    bool HasRodLine(Frame f, Bobber b)
+    {
+        var (ratio, deg) = BobberLine.Score(f, b.X, b.Y, scale);
+        bool line = ratio >= cfg.RodLineMinRatio;
+        Log.Info($"[line] 候補 ({b.X},{b.Y}) 糸の一致率={ratio:F2} 角度={deg} -> {(line ? "糸あり" : "糸なし")}");
+        return line;
     }
 
     /// <summary>起動直後は既存ウキが水中か空中か分からない。見えていれば確認クリックで判定する。</summary>
