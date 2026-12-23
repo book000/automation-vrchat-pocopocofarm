@@ -50,6 +50,7 @@ public sealed partial class Config
     [Desc("当たり待ちでウキを探す範囲の半径(ウキが元の位置に残っているとみなす距離 bobber_near_px の何倍か)。沈みでウキが動く量より少し広く、背景の赤白を拾わない狭さにする")] public double BobberLockRadius { get; set; } = 3.0;
     [Desc("当たり待ちで静止位置の近くにウキが見えなくても、画面全体を探し直さず「見えない」のままにするフレーム数(これを超えたら従来どおり全体を探す)")] public int BobberLockLostFrames { get; set; } = 30;
     [Desc("ウキが元の位置に残っているとみなす距離[px](基準解像度)")] public double BobberNearPx { get; set; } = 15;
+    [Desc("静止したウキを着水済みとして受け入れる最小の幅[px](基準解像度)。これより狭いのは着水前に垂れ下がった赤い棒とみなして待つ")] public double ArmMinWidth { get; set; } = 8;
     [Desc("竿先への糸が見えるとみなす一致率(0〜1)。糸が見える候補は着水位置の実績から外れていても除外しない")] public double RodLineMinRatio { get; set; } = 0.5;
     [Desc("ウキが竿先に残っているとみなす幅[px](基準解像度)")] public double RodTipBobberWidth { get; set; } = 15;
     [Desc("視点が動いたとみなす画面の変化量", true)] public double ViewMotionThreshold { get; set; } = 1.2;

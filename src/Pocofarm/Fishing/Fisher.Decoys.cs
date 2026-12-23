@@ -57,12 +57,23 @@ public sealed partial class Fisher
     bool OffLanding(Frame f, Bobber b) =>
         LearnedLanding(f) is { } l && (Math.Abs(b.X - l.X) > cfg.LandingPriorPx * scale || Math.Abs(b.Y - l.Y) > cfg.LandingPriorPx * scale);
 
+    /// <summary>直近に着水済みとして受け入れたウキの位置・糸の一致率・幅。</summary>
+    (int X, int Y, double Ratio, int W)? armedSeen;
+
     void MarkDecoy((int X, int Y)? pos, bool force = false)
     {
         if (pos is not { } p) return;
         if (Now < viewUnsettledUntil) return;
         // 釣れた実績のある着水位置の近くは本物のウキ。確認クリックのトースト取りこぼしなどで空中と誤判定しても、除外しない
         if (!force && cur is { } f && LearnedLanding(f) is { } l && Math.Abs(l.X - p.X) <= 2 * cfg.BobberDecoyCell * scale && Math.Abs(l.Y - p.Y) <= 2 * cfg.BobberDecoyCell * scale) return;
+        // 直前に着水済みとして受け入れた(竿先への糸が見え、幅も十分な)ウキの位置は、早引きなどで空振りしても除外しない。
+        // 除外すると本物の着水位置が見えなくなり、投げ失敗が連続する(視点が変わって着水位置の実績が古いときに起きる)
+        if (!force && armedSeen is { } a && a.Ratio >= cfg.RodLineMinRatio && a.W >= cfg.ArmMinWidth * scale
+            && Math.Abs(a.X - p.X) <= 2 * cfg.BobberDecoyCell * scale && Math.Abs(a.Y - p.Y) <= 2 * cfg.BobberDecoyCell * scale)
+        {
+            Log.Info($"({p.X}, {p.Y}) は糸が見える着水済みのウキだったので、除外しません");
+            return;
+        }
         int cell = Math.Max(8, (int)(cfg.BobberDecoyCell * scale));
         decoyTracker.Mark(p.X, p.Y, (int)(cfg.BobberDecoyPad * scale), cell, Now);
         Log.Info($"確認クリックで空中だったため、({p.X}, {p.Y}) の候補をウキではないものとして除外します");

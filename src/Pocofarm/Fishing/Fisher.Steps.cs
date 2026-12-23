@@ -47,7 +47,13 @@ public sealed partial class Fisher
         SetState(FishState.WaitBite, $"ウキ静止 base={dip.BaseY:F0}");
         anchorPos = lastPos;
         Log.Info($"ウキ静止を確認 (x,y)={lastPos} 幅={dip.BaseW:F0}");
-        if (cur is { } lf && lastPos is { } lp) { var (lr, ld) = BobberLine.Score(lf, lp.X, lp.Y, scale); Log.Info($"[line] 糸の一致率={lr:F2} 角度={ld}"); }
+        armedSeen = null;
+        if (cur is { } lf && lastPos is { } lp)
+        {
+            var (lr, ld) = BobberLine.Score(lf, lp.X, lp.Y, scale);
+            Log.Info($"[line] 糸の一致率={lr:F2} 角度={ld}");
+            armedSeen = (lp.X, lp.Y, lr, (int)Math.Round(dip.BaseW));
+        }
         if (castDt >= 0) { Log.Info($"[castlock] dt={castDt:F2} ok"); tuner.OnCastSucceeded(castDt); castDt = -1; }
     }
 
@@ -96,6 +102,14 @@ public sealed partial class Fisher
                     // 低 fps だと最初に見えた時点で着水済みで動きを観測できないので、投げから一定時間たった静止も着水とみなす(未確認扱いで当たり待ちに入る)
                     // 静止の基準位置と今のウキ位置が大きくずれているのは、別の候補(手・他人のウキ)で静止を判定してしまったとき。そのまま当たり待ちに入ると、本物の出現が「沈み」になって早引きする
                     if (dip.Armed && b is not null && Math.Abs(b.Y - dip.BaseY) > cfg.BobberNearPx * scale) { Log.Info($"静止の基準 y={dip.BaseY:F0} と現在位置 y={b.Y} がずれているので静止判定をやり直します"); dip = NewDip(); }
+                    // 着水前に竿先から垂れた細い部分(赤い棒だけ・幅が狭い)は、静止して見えても着水したウキではない。着水して玉が見える(幅が広がる)まで待つ。
+                    // 実績では、静止が確認された幅が基準未満の試行はほぼ全部が失敗だった(落ちる瞬間の消失を「沈み」と数えて早引きになる)。ただし最後の数秒は、遠くて小さいだけの場合に備えて受け入れる
+                    if (dip.Armed && b is not null && !startupAdopt && b.W < cfg.ArmMinWidth * scale && now - tState < cfg.CastTimeout - 2)
+                    {
+                        Log.Info($"静止したウキの幅 {b.W} が狭いので、着水前の垂れ下がりとみなして着水を待ちます (x,y)=({b.X},{b.Y})");
+                        dip = NewDip();
+                        break;
+                    }
                     if (dip.Armed && (castMoved || startupAdopt || now - tState > cfg.CastSettleFallback))
                     {
                         // 竿先にぶら下がったウキは着水していない。投げのクリックが効かなかったので撮り直して投げ直す

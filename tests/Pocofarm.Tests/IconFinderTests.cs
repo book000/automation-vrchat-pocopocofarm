@@ -38,6 +38,19 @@ public class BobberFarTests
         Assert.InRange(b!.X, 363, 383);
         Assert.InRange(b.Y, 298, 330);
     }
+
+    /// <summary>水面に浮いたウキは棒の根元が広がって幅 14〜15 になる。暗い場面用の探索が幅 14 で切って、浮いたウキだけ見つからなかった。</summary>
+    [Fact]
+    public void 暗い雪景色で水面に浮いたウキを見つける()
+    {
+        var d = new DirectoryInfo(AppContext.BaseDirectory);
+        while (d is not null && !Directory.Exists(Path.Combine(d.FullName, "tests", "fixtures"))) d = d.Parent;
+        var f = Imaging.Load(Path.Combine(d!.FullName, "tests", "fixtures", "menu", "bobber_winter_floating.png"));
+        var b = BobberDetector.OrDim(p => BobberDetector.Detect(f, scale: 953 / 1009.0, p: p));
+        Assert.NotNull(b);
+        Assert.InRange(b!.X, 170, 182);
+        Assert.InRange(b.Y, 92, 108);
+    }
 }
 
 public class CameraCloseButtonTests

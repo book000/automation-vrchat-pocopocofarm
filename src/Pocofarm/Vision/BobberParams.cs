@@ -23,7 +23,7 @@ public sealed record BobberParams(
         WhiteMinValue = Math.Min(WhiteMinValue, 75),
         WhiteMaxValue = 140, // 雪や空の明るい白を玉と取り違えない
         RedCrowdMax = 0.05,
-        MaxWidth = Math.Min(MaxWidth, 14), // 竿の縞(幅 19 前後)を棒と取り違えない。雪景色の実測で、水面と竿先のウキは幅 6〜11
+        MaxWidth = Math.Min(MaxWidth, 16), // 竿の縞(幅 19 前後)を棒と取り違えない。雪景色の実測で、竿先のウキは幅 6〜11、水面に浮いたウキは棒の根元が広がって幅 14〜15
     };
 
     public static BobberParams From(Config c) => new(
