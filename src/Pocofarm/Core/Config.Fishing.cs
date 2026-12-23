@@ -45,6 +45,8 @@ public sealed partial class Config
     [Desc("OSC の Use(クリック相当)を押している時間[ミリ秒]")] public int OscHoldMs { get; set; } = 50;
     [Desc("この秒数を超える処理の途切れを gap として扱う")] public double GapThreshold { get; set; } = 0.7;
     [Desc("フレームが来ないときにキャプチャを作り直すまでの秒数")] public double CaptureStallSeconds { get; set; } = 3.0;
+    [Desc("キャプチャ FPS がこの値を下回ったら低 fps とみなす(当たりの沈みを見逃しやすくなる)")] public double LowFpsThreshold { get; set; } = 10;
+    [Desc("低 fps がこの秒数続いたら、状況を記録してキャプチャを作り直す(0 で無効)")] public double LowFpsRestartSeconds { get; set; } = 20;
     [Desc("取得画面サイズがウィンドウとずれたままのときにキャプチャを作り直すまでの秒数")] public double CaptureSizeMismatchSeconds { get; set; } = 2.0;
     [Desc("起動直後に最初のフレームを待つ秒数")] public double StartupFrameWait { get; set; } = 3.0;
     [Desc("一時停止中・前面でない間にループを回す間隔[ミリ秒]")] public int IdlePollMs { get; set; } = 100;

@@ -198,7 +198,7 @@ public sealed partial class Fisher
             prof.Mark("pump-ocr");
             reader.Pump(now, f, rois.Toast, scale);
         }
-        if (now - fpsT >= 2.0) { fps = fpsN / (now - fpsT); fpsN = 0; fpsT = now; }
+        if (now - fpsT >= 2.0) { fps = fpsN / (now - fpsT); fpsN = 0; fpsT = now; WatchLowFps(now); }
         prof.Mark("drain");
         DrainSightings(f);
         UpdateBoxes(f, bobber);
@@ -212,7 +212,24 @@ public sealed partial class Fisher
         cap.WaitFrame(4);
     }
 
-    double sizeMismatchSince;
+    double sizeMismatchSince, lowFpsSince, lastLowFpsRestart;
+
+    /// <summary>
+    /// フレームの到着が遅い状態が続いたら、原因調べのため前面ウィンドウとウィンドウ位置を記録し、キャプチャを作り直す。
+    /// 低 fps では一瞬の沈みを見逃すが、再作成で戻るかは実測で確かめている途中。
+    /// </summary>
+    void WatchLowFps(double now)
+    {
+        if (cfg.LowFpsRestartSeconds <= 0 || cap is null || fps <= 0 || fps >= cfg.LowFpsThreshold) { lowFpsSince = 0; return; }
+        if (lowFpsSince == 0) lowFpsSince = now;
+        if (now - lowFpsSince < cfg.LowFpsRestartSeconds || now - lastLowFpsRestart < 120) return;
+        lastLowFpsRestart = now; lowFpsSince = 0;
+        var g = WinApi.Geometry(hwnd);
+        var fg = WinApi.ForegroundWindow();
+        Log.Warn($"キャプチャ FPS が低い状態が続いています({fps:F1} fps)。前面={(fg == hwnd ? "VRChat" : $"他のウィンドウ({fg})")} ウィンドウ={g.Width}x{g.Height} 位置=({g.Left},{g.Top})。キャプチャを作り直します");
+        events.Write("low_fps", ("fps", Math.Round(fps, 1)), ("vrchat_foreground", fg == hwnd), ("width", g.Width), ("height", g.Height));
+        cap.Dispose(); cap = null;
+    }
 
     /// <summary>ディスプレイ移動などで WGC の取得サイズが実際のクライアント領域とずれたままなら、キャプチャを作り直す。</summary>
     bool CaptureSizeStale(Frame f, double now)
