@@ -25,7 +25,6 @@ public sealed partial class Fisher
         }
         if (!Click(ClickKind.Cast)) return;
         lastCastClickAt = Now;
-        if (cur is { } pf) preCast = pf.CopyInto(ref preCastBuf);
         RememberDecoys(b);
         castFrom = b is null ? null : (b.X, b.Y);
         castDt = Now - lastReelAt;
@@ -54,11 +53,10 @@ public sealed partial class Fisher
             var (lr, ld, lg) = RodLine(lf, lp.X, lp.Y);
             Log.Info($"[line] 糸の一致率={lr:F2} 角度={ld} 竿先と整合={lg}");
             armedSeen = (lp.X, lp.Y, lg ? lr : 0, (int)Math.Round(dip.BaseW));
-            // 判定手法の比較検証用の計測(判定には使わない)。後から試行の結果と突き合わせて、どの特徴が本物を見分けるかを調べる
-            var (cm, cf) = preCast is { } pc ? BobberLine.Change(lf, pc, lp.X, lp.Y, scale) : (-1, -1);
+            // 判定の検証用の記録。試行の結果と突き合わせて、本物を見分ける特徴を調べる
             var land = LearnedLanding(lf);
             events.Write("arm_features", ("x", lp.X), ("y", lp.Y), ("w", (int)Math.Round(dip.BaseW)), ("ratio", Math.Round(lr, 2)), ("deg", ld), ("geom", lg),
-                ("chg_mean", Math.Round(cm, 1)), ("chg_frac", Math.Round(cf, 3)), ("land_dx", land is { } l ? lp.X - l.X : 9999), ("land_dy", land is { } l2 ? lp.Y - l2.Y : 9999),
+                ("land_dx", land is { } l ? lp.X - l.X : 9999), ("land_dy", land is { } l2 ? lp.Y - l2.Y : 9999),
                 ("moved", castMoved), ("cast_to_armed", Math.Round(now - lastCastClickAt, 2)));
         }
         if (castDt >= 0) { Log.Info($"[castlock] dt={castDt:F2} ok"); tuner.OnCastSucceeded(castDt); castDt = -1; }

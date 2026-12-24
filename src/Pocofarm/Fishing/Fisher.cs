@@ -59,7 +59,6 @@ public sealed partial class Fisher
     Frame? cur;                                     // いま処理中のフレーム(縮小後)。範囲・倍率はこの大きさに合わせてある
     readonly List<(double X, double Y)> landings = [];     // 釣れたときのウキ位置(画面に対する比率。ウィンドウの大きさが変わっても使える)。自分のウキは毎回ほぼ同じ場所に着水する
     int lockLostFrames, landingRejects;      // 当たり待ちで、静止位置の近くにウキが見えなかった連続フレーム数
-    Frame? preCast, preCastBuf;     // 投げる直前のフレーム(自分のウキは投げた後に現れる、の確認用)
     (int X, int Y)? lastPos, castOrigin, expectAway, anchorPos;     // anchorPos: 直近に静止を確認した位置(再開後などで本物のウキを優先して探す)
     bool castMoved;
     double castLastSeen;

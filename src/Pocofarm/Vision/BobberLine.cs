@@ -28,25 +28,6 @@ public static class BobberLine
         return best;
     }
 
-    /// <summary>
-    /// (x, y) の周りが、基準フレーム(投げる直前)からどれだけ変わったか。自分のウキは投げた後に現れるので大きく変わり、
-    /// 投げる前から静止していた物(他人のウキ・UI・波紋)は変わらない。平均輝度差と、輝度差 25 超の画素の割合を返す。
-    /// </summary>
-    public static (double Mean, double Frac) Change(Frame now, Frame before, int x, int y, double scale = 1.0)
-    {
-        if (now.Width != before.Width || now.Height != before.Height) return (-1, -1);
-        int r = Math.Max(4, (int)(14 * scale));
-        long sum = 0; int n = 0, big = 0;
-        for (int py = Math.Max(0, y - r); py < Math.Min(now.Height, y + r); py++)
-            for (int px = Math.Max(0, x - r); px < Math.Min(now.Width, x + r); px++)
-            {
-                int d = Math.Abs(L(now, px, py) - L(before, px, py));
-                sum += d; n++;
-                if (d > 25) big++;
-            }
-        return n == 0 ? (-1, -1) : ((double)sum / n, (double)big / n);
-    }
-
     static int L(Frame f, int x, int y)
     {
         int i = (y * f.Width + x) * 4;
