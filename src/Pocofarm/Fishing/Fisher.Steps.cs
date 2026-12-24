@@ -25,6 +25,7 @@ public sealed partial class Fisher
         }
         if (!Click(ClickKind.Cast)) return;
         lastCastClickAt = Now;
+        if (cur is { } pf) preCast = pf.CopyInto(ref preCastBuf);
         RememberDecoys(b);
         castFrom = b is null ? null : (b.X, b.Y);
         castDt = Now - lastReelAt;
@@ -50,9 +51,15 @@ public sealed partial class Fisher
         armedSeen = null;
         if (cur is { } lf && lastPos is { } lp)
         {
-            var (lr, ld) = BobberLine.Score(lf, lp.X, lp.Y, scale);
-            Log.Info($"[line] 糸の一致率={lr:F2} 角度={ld}");
-            armedSeen = (lp.X, lp.Y, lr, (int)Math.Round(dip.BaseW));
+            var (lr, ld, lg) = RodLine(lf, lp.X, lp.Y);
+            Log.Info($"[line] 糸の一致率={lr:F2} 角度={ld} 竿先と整合={lg}");
+            armedSeen = (lp.X, lp.Y, lg ? lr : 0, (int)Math.Round(dip.BaseW));
+            // 判定手法の比較検証用の計測(判定には使わない)。後から試行の結果と突き合わせて、どの特徴が本物を見分けるかを調べる
+            var (cm, cf) = preCast is { } pc ? BobberLine.Change(lf, pc, lp.X, lp.Y, scale) : (-1, -1);
+            var land = LearnedLanding(lf);
+            events.Write("arm_features", ("x", lp.X), ("y", lp.Y), ("w", (int)Math.Round(dip.BaseW)), ("ratio", Math.Round(lr, 2)), ("deg", ld), ("geom", lg),
+                ("chg_mean", Math.Round(cm, 1)), ("chg_frac", Math.Round(cf, 3)), ("land_dx", land is { } l ? lp.X - l.X : 9999), ("land_dy", land is { } l2 ? lp.Y - l2.Y : 9999),
+                ("moved", castMoved), ("cast_to_armed", Math.Round(now - lastCastClickAt, 2)));
         }
         if (castDt >= 0) { Log.Info($"[castlock] dt={castDt:F2} ok"); tuner.OnCastSucceeded(castDt); castDt = -1; }
     }
@@ -136,7 +143,7 @@ public sealed partial class Fisher
                         }
                         // 投げは視線の先へ飛ぶので、釣れた実績の着水位置から大きく外れた所で静止した物は、背景の赤白や岸などの偽物のことが多い。
                         // 本物を探し直すため除外する(外れる判定が続くなら視点が変わったとみなして受け入れ、釣れた位置の学習をやり直す)
-                        if (b is not null && landingRejects < cfg.LandingRejectMax && OffLanding(f, b) && !HasRodLine(f, b))
+                        if (b is not null && landingRejects < cfg.LandingRejectMax && (!RodLine(f, b.X, b.Y).Geom || (OffLanding(f, b) && !HasRodLine(f, b))))
                         {
                             landingRejects++;
                             Log.Info($"静止した物 ({b.X},{b.Y}) は釣れた着水位置から離れているので、ウキではないとして探し直します({landingRejects}/{cfg.LandingRejectMax})");
@@ -188,10 +195,23 @@ public sealed partial class Fisher
     /// <summary>竿先へ伸びる糸がはっきり見える候補は自分のウキ。着水位置の実績から外れていても(視点が変わった後など)除外しない。</summary>
     bool HasRodLine(Frame f, Bobber b)
     {
-        var (ratio, deg) = BobberLine.Score(f, b.X, b.Y, scale);
-        bool line = ratio >= cfg.RodLineMinRatio;
-        Log.Info($"[line] 候補 ({b.X},{b.Y}) 糸の一致率={ratio:F2} 角度={deg} -> {(line ? "糸あり" : "糸なし")}");
+        var (ratio, deg, geom) = RodLine(f, b.X, b.Y);
+        bool line = geom && ratio >= cfg.RodLineMinRatio;
+        Log.Info($"[line] 候補 ({b.X},{b.Y}) 糸の一致率={ratio:F2} 角度={deg} 竿先と整合={geom} -> {(line ? "糸あり" : "糸なし")}");
         return line;
+    }
+
+    /// <summary>
+    /// 糸の一致率と角度に、竿先の方向と合っているか(Geom)を足す。自分のウキの糸は竿先へ伸びるので、
+    /// ウキが竿先より十分下にあり、糸の角度が竿先を向く角度に近いはず。背景の線(角度が合わない)や竿先より上の物を退ける。
+    /// </summary>
+    (double Ratio, int Deg, bool Geom) RodLine(Frame f, int x, int y)
+    {
+        var (ratio, deg) = BobberLine.Score(f, x, y, scale);
+        double tx = cfg.RodTipX * f.Width, ty = cfg.RodTipY * f.Height;
+        bool geom = y - ty >= cfg.RodTipMinDrop * scale
+            && Math.Abs(deg - Math.Atan2(tx - x, y - ty) * 180 / Math.PI) <= cfg.RodLineAngleTol;
+        return (ratio, deg, geom);
     }
 
     /// <summary>起動直後は既存ウキが水中か空中か分からない。見えていれば確認クリックで判定する。</summary>
